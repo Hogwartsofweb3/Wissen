@@ -27,6 +27,12 @@ npm run dev                 # http://localhost:3000
 | `npm run build` / `npm start` | Production build and server |
 | `npm run ping` | Calls CoinGecko `/ping` with your key |
 | `npm run rotation` | Builds the live sector rotation report (a few minutes, a few hundred API calls) |
+| `npm run wallet:init` | Creates a dedicated local devnet keypair (`devnet-keypair.json`, gitignored) |
+| `npm run wallet:status` | Prints the active Solana cluster, public key, and SOL balance |
+| `npm run forecast -- list` | Lists all logged forecasts, Memo stamps, and Hit/Miss/Open summary |
+| `npm run forecast -- stamp <id>` | Posts a forecast's canonical SHA-256 hash to Solana via the Memo program |
+| `npm run forecast -- verify <id>` | Recomputes the hash locally and checks it against the on-chain Memo transaction |
+| `npm run forecast -- score` | Fetches fresh CoinGecko data and grades open forecasts Hit, Miss, or Open |
 | `npm test` | Unit tests |
 | `npm run typecheck` | TypeScript check |
 | `npm run purge` | Deletes all cached CoinGecko data |
@@ -45,10 +51,23 @@ Data by [CoinGecko API](https://www.coingecko.com/en/api).
 
 ## How Solana is used
 
-- Solana onchain data (pools, liquidity, holders, security flags) decides which tokens count.
-- Every thesis and sector forecast is hashed (SHA-256 of a canonical JSON record) and posted with the Memo program on devnet. Anyone can recompute the hash and match it to the transaction.
+- **Solana onchain data** (pools, liquidity, holders, security flags) decides which tokens qualify for the Solana universe.
+- **Immutable Memo stamps:** Every thesis and sector forecast is serialized to deterministic canonical JSON (sorted keys, compact UTF-8), hashed with SHA-256, and posted on Solana using the SPL Memo program (`MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr`) in the format:
 
-_Details and a verification walkthrough will be added as these modules land._
+```text
+wissen:v1|<forecastId>|<sha256-hex>
+```
+
+Devnet is the default (`SOLANA_CLUSTER=devnet`). Switching to `mainnet-beta` requires only updating `SOLANA_CLUSTER`, `SOLANA_RPC_URL`, and pointing `SOLANA_KEYPAIR_PATH` (or `SOLANA_KEYPAIR_JSON`) to a dedicated funded wallet.
+
+### How to verify a forecast hash against its Solana transaction
+
+1. **In the app:** Open `/verify`, pick any logged forecast (or switch to manual mode to paste raw JSON + transaction signature), and click **Verify**. Change a single character in the JSON to confirm tamper detection rejects it.
+2. **From the CLI:**
+   ```bash
+   npm run forecast -- verify <forecast-id>
+   ```
+3. **Independently:** Take the canonical JSON string shown on `/verify`, compute `sha256sum` (UTF-8, no trailing newline), and compare the 64-character hex digest to the Memo instruction shown on [Solana Explorer](https://explorer.solana.com).
 
 ## Data Policy
 

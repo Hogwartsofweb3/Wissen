@@ -258,11 +258,11 @@ Check items off as they ship. Nothing is cut (see decisions log). Deadline: **15
 - [x] Concentration check (with and without the largest token) [4]
 - [x] Scale check / sector index (equal-weight and median 7d return, breadth) [4]
 - [ ] Config thresholds shown on the page [4]
-- [ ] Forecast record, canonical JSON and SHA-256 hash [5]
-- [ ] Memo transaction on devnet, dedicated wallet [5]
-- [ ] Verify page (paste hash, see match against transaction) [5]
-- [ ] Scorer: Hit / Miss / Open from fresh data [6]
-- [ ] Scorecard page (token and sector forecasts) [6]
+- [x] Forecast record, canonical JSON and SHA-256 hash [5]
+- [x] Memo transaction on devnet, dedicated wallet (code + wallet ready; needs devnet SOL from faucet to send first live tx) [5]
+- [x] Verify page (paste hash, see match against transaction) [5]
+- [x] Scorer: Hit / Miss / Open from fresh data [6]
+- [x] Scorecard page (token and sector forecasts) [6]
 
 ### Content modules
 - [ ] Top 10 weekly gainers and losers with filters [7]
@@ -301,5 +301,5 @@ Check items off as they ship. Nothing is cut (see decisions log). Deadline: **15
 - [ ] Liquidity thresholds (proposed: $250k liquidity, 14 days pool age, $25k daily volume)
 - [ ] Sector priority order (proposed: DePIN, AI, Payments, RWA, DeFi, Memecoins)
 - [ ] AI model and key for the writing layer, plus a writing sample for the style profile
-- [ ] Dedicated devnet wallet (can be generated locally, never committed)
+- [x] Dedicated devnet wallet (generated locally at `devnet-keypair.json`, gitignored; pubkey `3qgHuSzEu4S1btarM82uvfvm1X6VeTtwJ5EHxT4Qr1Sn`)
 - [ ] Hosting for the live app (Vercel proposed)

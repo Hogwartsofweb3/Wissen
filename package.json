@@ -11,7 +11,11 @@
     "test": "vitest run",
     "ping": "tsx --env-file=.env scripts/ping.ts",
     "purge": "tsx scripts/purge_data.ts",
-    "rotation": "tsx --env-file=.env scripts/rotation.ts"
+    "rotation": "tsx --env-file=.env scripts/rotation.ts",
+    "wallet:init": "tsx --env-file=.env scripts/wallet.ts init",
+    "wallet:status": "tsx --env-file=.env scripts/wallet.ts status",
+    "wallet:airdrop": "tsx --env-file=.env scripts/wallet.ts airdrop",
+    "forecast": "tsx --env-file=.env scripts/forecast.ts"
   },
   "dependencies": {
     "@solana/web3.js": "^3.2.1",

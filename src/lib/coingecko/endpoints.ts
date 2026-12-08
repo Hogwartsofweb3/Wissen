@@ -27,6 +27,18 @@ export const marketsByCategory = (category: string, page: number) =>
     },
   });
 
+/** Fresh market rows by explicit CoinGecko coin IDs. Used by the scorer with ttlSeconds: 0. */
+export const marketsByIds = (ids: string[], ttlSeconds = 0) =>
+  cgGet<MarketRow[]>("/coins/markets", {
+    params: {
+      vs_currency: "usd",
+      ids: ids.join(","),
+      per_page: Math.max(1, ids.length),
+      price_change_percentage: "24h,7d",
+    },
+    ttlSeconds,
+  });
+
 export type MarketChart = {
   prices: [number, number][];
   market_caps: [number, number][];
