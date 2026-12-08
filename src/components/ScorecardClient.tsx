@@ -78,6 +78,52 @@ function computeSummary(records: ForecastRecord[]): ScorecardSummary {
   };
 }
 
+function ThesisRangeBar({
+  entry,
+  target,
+  invalidation,
+  current,
+  direction,
+}: {
+  entry: number;
+  target: number;
+  invalidation: number;
+  current?: number;
+  direction: "upside" | "downside";
+}) {
+  const low = Math.min(invalidation, target);
+  const high = Math.max(invalidation, target);
+  const span = high - low || 1;
+  const pct = (v: number) => Math.max(0, Math.min(100, ((v - low) / span) * 100));
+  const entryPct = pct(entry);
+  const curPct = current !== undefined ? pct(current) : entryPct;
+  const fillLeft = Math.min(entryPct, curPct);
+  const fillWidth = Math.abs(curPct - entryPct);
+
+  return (
+    <div className="range-bar-wrap" aria-label="Thesis price progress between invalidation and target">
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.74rem", fontWeight: 700 }} className="tabular">
+        <span className="muted">
+          {direction === "upside" ? `Invalidation ${fmtUsd(invalidation)}` : `Target ${fmtUsd(target)}`}
+        </span>
+        <span style={{ color: "var(--navy)" }}>Entry {fmtUsd(entry)}</span>
+        <span style={{ color: "var(--blue)" }}>
+          {direction === "upside" ? `Target ${fmtUsd(target)}` : `Invalidation ${fmtUsd(invalidation)}`}
+        </span>
+      </div>
+      <div className="range-track">
+        <div className="range-fill" style={{ left: `${fillLeft}%`, width: `${fillWidth}%` }} />
+        <div className="range-entry-tick" style={{ left: `${entryPct}%` }} title={`Entry ${fmtUsd(entry)}`} />
+        <div
+          className="range-pin"
+          style={{ left: `${curPct}%` }}
+          title={current !== undefined ? `Latest ${fmtUsd(current)}` : `Entry ${fmtUsd(entry)}`}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function ScorecardClient({
   forecasts,
   summary,
@@ -470,6 +516,14 @@ export function ScorecardClient({
                       </div>
                     </div>
 
+                    <ThesisRangeBar
+                      entry={p.entryPriceUsd}
+                      target={p.targetPriceUsd}
+                      invalidation={p.invalidationPriceUsd}
+                      current={rec.score?.currentPriceUsd}
+                      direction={p.direction}
+                    />
+
                     <div className="grid" style={{ margin: "12px 0" }}>
                       <div>
                         <div className="stat-label">Bull Case</div>
@@ -565,10 +619,23 @@ export function ScorecardClient({
                       gap: 10,
                     }}
                   >
-                    <div className="mono muted" style={{ fontSize: "0.76rem" }}>
-                      SHA-256: {rec.hash.slice(0, 16)}…{rec.hash.slice(-8)} · Logged{" "}
-                      {new Date(p.createdAt).toISOString().slice(0, 10)} · Expires{" "}
-                      {new Date(p.expiresAt).toISOString().slice(0, 10)}
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      <span className="mono muted" style={{ fontSize: "0.76rem" }}>
+                        SHA-256: {rec.hash.slice(0, 12)}…{rec.hash.slice(-6)} · {new Date(p.createdAt).toISOString().slice(0, 10)} →{" "}
+                        {new Date(p.expiresAt).toISOString().slice(0, 10)}
+                      </span>
+                      <button
+                        type="button"
+                        className="source-trigger"
+                        style={{ minHeight: 28, padding: "2px 8px", fontSize: "0.72rem" }}
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(rec.hash);
+                          setCopiedId(`hash-${rec.id}`);
+                          setTimeout(() => setCopiedId((cur) => (cur === `hash-${rec.id}` ? null : cur)), 1600);
+                        }}
+                      >
+                        {copiedId === `hash-${rec.id}` ? "✓ Hash copied" : "Copy SHA-256"}
+                      </button>
                     </div>
 
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

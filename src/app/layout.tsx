@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { MobileDock } from "@/components/MobileDock";
 import { RotationTicker } from "@/components/RotationTicker";
 import { SiteHeader } from "@/components/SiteHeader";
 import { readShortReport } from "@/lib/reports/cache";
@@ -12,6 +13,13 @@ export const metadata: Metadata = {
   title: "Wissen: Solana research that gets graded",
   description:
     "Weekly Solana sector rotation, forecasts stamped on Solana and scored against later data. Research, not financial advice.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#0B1F4B",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -38,6 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </span>
           </footer>
         </div>
+        <MobileDock />
       </body>
     </html>
   );

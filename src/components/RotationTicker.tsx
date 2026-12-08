@@ -22,19 +22,7 @@ export function RotationTicker({
       }}
       aria-label="Live Solana 7-day sector rotation ticker"
     >
-      <div
-        className="wrap"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 16,
-          paddingTop: 7,
-          paddingBottom: 7,
-          overflowX: "auto",
-          whiteSpace: "nowrap",
-        }}
-      >
+      <div className="wrap ticker-scroll">
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
           <Link
             href="/issue"

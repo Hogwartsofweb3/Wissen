@@ -283,7 +283,7 @@ Check items off as they ship. Nothing is cut (see decisions log). Deadline: **15
 - [ ] Demo mode and one-command setup + serverless `/tmp` cache for live Vercel deploy [12]
 - [ ] README screenshots or GIFs, "How CoinGecko API is used", "How Solana is used" [12]
 - [x] CoinGecko attribution on every data view
-- [ ] Deployed live app link (env vars + mainnet prep around 13–14 Dec)
+- [x] Deployed live app link (`https://wissen-three.vercel.app/`; env vars + mainnet prep around 13–14 Dec)
 
 ### Stretch
 - [x] Solana Actions / Blinks for scored calls (`/actions.json`, `/api/actions/call/[id]`)

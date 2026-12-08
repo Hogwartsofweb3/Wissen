@@ -58,12 +58,25 @@ export default async function WeeklyIssuePage() {
           sources={rotation.sources.map((s) => ({ endpoint: s.endpoint, fetchedAt: s.lastFetchedAt }))}
         />
       ) : (
-        <div className="card">
-          <h3 style={{ margin: "0 0 8px" }}>No fresh rotation report in short-lived cache</h3>
-          <p className="muted" style={{ margin: 0 }}>
-            Run <span className="mono">npm run issue:build</span> (or <span className="mono">npm run rotation</span>) to
-            compute the live Solana sector rotation from CoinGecko.
+        <div className="card" style={{ display: "grid", gap: 10 }}>
+          <span className="pill pill-blue" style={{ justifySelf: "start" }}>
+            Short-Lived Cache Policy (&lt; 24h)
+          </span>
+          <h3 style={{ margin: 0 }}>Weekly rotation data refreshes on demand</h3>
+          <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
+            Wissen never commits CoinGecko market responses to the repo. Live rotation charts appear automatically once
+            connected to your API key—meanwhile, you can still inspect the Weekly Note, stamped Weekly Thesis, and
+            public Scorecard below.
           </p>
+          <details>
+            <summary className="muted" style={{ cursor: "pointer", fontSize: "0.78rem", fontWeight: 600 }}>
+              Developer / local CLI note
+            </summary>
+            <p className="muted" style={{ margin: "6px 0 0", fontSize: "0.78rem" }}>
+              Run <span className="mono">npm run issue:build</span> (or <span className="mono">npm run rotation</span>)
+              locally with <span className="mono">COINGECKO_API_KEY</span> set.
+            </p>
+          </details>
         </div>
       )}
 
@@ -126,7 +139,7 @@ export default async function WeeklyIssuePage() {
 
         {comparison && comparison.protocols.length > 0 ? (
           <>
-            <div style={{ overflowX: "auto" }}>
+            <div className="desktop-table">
               <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.88rem" }}>
                 <thead>
                   <tr style={{ borderBottom: "1.75px solid var(--navy)", textAlign: "left" }}>
@@ -177,6 +190,32 @@ export default async function WeeklyIssuePage() {
                 </tbody>
               </table>
             </div>
+
+            <div className="mobile-cards">
+              {comparison.protocols.map((p) => (
+                <div key={`mp-${p.id}`} className="code-box" style={{ display: "grid", gap: 8, fontFamily: "inherit" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <strong>
+                      #{p.rank} {p.symbol.toUpperCase()}{" "}
+                      <span className="muted" style={{ fontWeight: 500, fontSize: "0.82rem" }}>
+                        {p.name}
+                      </span>
+                    </strong>
+                    <span className="tabular" style={{ fontWeight: 800, color: p.change7dPct >= 0 ? "var(--blue)" : "var(--navy)" }}>
+                      {p.change7dPct >= 0 ? "▲ +" : "▼ "}
+                      {p.change7dPct.toFixed(1)}%
+                    </span>
+                  </div>
+                  <div className="tabular muted" style={{ fontSize: "0.78rem", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
+                    <span>MCap: {fmtUsd(p.marketCapUsd)}</span>
+                    <span>Sector Share: {p.shareOfSectorPct.toFixed(1)}%</span>
+                    <span>Sol Liq: {fmtUsd(p.solanaLiquidityUsd)}</span>
+                    <span>Top-10: {p.security.top10HoldersPct !== null ? `${p.security.top10HoldersPct.toFixed(1)}%` : "—"}</span>
+                  </div>
+                  <div style={{ fontSize: "0.76rem", color: "var(--navy)" }}>{p.security.riskFlags.join(" · ")}</div>
+                </div>
+              ))}
+            </div>
             <SourceDrilldown
               label="Inspect CoinGecko onchain & market sources"
               sources={comparison.sources.map((s) => ({ endpoint: s.endpoint, fetchedAt: s.lastFetchedAt }))}
@@ -184,7 +223,7 @@ export default async function WeeklyIssuePage() {
           </>
         ) : (
           <p className="muted" style={{ margin: 0 }}>
-            Run <span className="mono">npm run issue:build</span> to populate the top-3 protocol comparison.
+            Top-3 protocol comparison populates automatically alongside the weekly rotation refresh.
           </p>
         )}
       </section>

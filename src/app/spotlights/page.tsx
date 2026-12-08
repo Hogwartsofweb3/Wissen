@@ -28,12 +28,24 @@ export default async function SpotlightsPage() {
       </div>
 
       {!data || !data.spotlights.length ? (
-        <div className="card">
-          <h3 style={{ margin: "0 0 8px" }}>No fresh daily spotlights cached yet</h3>
-          <p className="muted" style={{ margin: 0 }}>
-            Run <span className="mono">npm run issue:build</span> to generate today&apos;s two spotlights from live
-            CoinGecko market and onchain data.
+        <div className="card" style={{ display: "grid", gap: 10 }}>
+          <span className="pill pill-blue" style={{ justifySelf: "start" }}>
+            Short-Lived Cache Policy (&lt; 24h)
+          </span>
+          <h3 style={{ margin: 0 }}>Daily spotlights refresh live from CoinGecko</h3>
+          <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
+            Because raw CoinGecko data is never committed to git, daily spotlights populate once the live data feed is
+            connected. Each spotlight includes Solana DEX liquidity, top-10 holder concentration, and authority flags.
           </p>
+          <details>
+            <summary className="muted" style={{ cursor: "pointer", fontSize: "0.78rem", fontWeight: 600 }}>
+              Developer / local CLI note
+            </summary>
+            <p className="muted" style={{ margin: "6px 0 0", fontSize: "0.78rem" }}>
+              Run <span className="mono">npm run issue:build</span> locally with{" "}
+              <span className="mono">COINGECKO_API_KEY</span> set.
+            </p>
+          </details>
         </div>
       ) : (
         <>

@@ -5,7 +5,7 @@ Draft answers for the Track 1 (Insight & Data Stories / Analytics, Data & Media)
 ---
 
 ### Link to Your Submission*
-`[ADD LIVE DEPLOYED APP URL]`
+`https://wissen-three.vercel.app/`
 
 ### Tweet Link
 `[ADD LAUNCH / PROGRESS X THREAD URL tagging @coingecko_api and @superteam]`

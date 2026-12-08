@@ -25,12 +25,25 @@ export default async function NewsStoriesPage() {
       </div>
 
       {!data || !data.stories.length ? (
-        <div className="card">
-          <h3 style={{ margin: "0 0 8px" }}>No fresh news stories cached yet</h3>
-          <p className="muted" style={{ margin: 0 }}>
-            Run <span className="mono">npm run issue:build</span> to pull live CoinGecko headlines, liquidity, and
-            insights.
+        <div className="card" style={{ display: "grid", gap: 10 }}>
+          <span className="pill pill-blue" style={{ justifySelf: "start" }}>
+            Short-Lived Cache Policy (&lt; 24h)
+          </span>
+          <h3 style={{ margin: 0 }}>Live Solana news stories refresh on demand</h3>
+          <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
+            CoinGecko <span className="mono">/news</span> headlines and <span className="mono">/insights</span> are
+            fetched live and never stored in git. Once your live API key is active on this host, each headline pairs
+            automatically with price action and Solana DEX liquidity.
           </p>
+          <details>
+            <summary className="muted" style={{ cursor: "pointer", fontSize: "0.78rem", fontWeight: 600 }}>
+              Developer / local CLI note
+            </summary>
+            <p className="muted" style={{ margin: "6px 0 0", fontSize: "0.78rem" }}>
+              Run <span className="mono">npm run issue:build</span> locally with{" "}
+              <span className="mono">COINGECKO_API_KEY</span> set.
+            </p>
+          </details>
         </div>
       ) : (
         <>

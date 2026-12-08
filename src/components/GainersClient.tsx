@@ -14,7 +14,7 @@ const fmtPrice = (n: number) =>
 function MoveBadge({ pct }: { pct: number }) {
   const up = pct >= 0;
   return (
-    <span className={`status-badge ${up ? "status-hit" : "status-miss"} tabular`} style={{ fontSize: "0.76rem" }}>
+    <span className={`status-badge ${up ? "status-hit" : "status-miss"} tabular`} style={{ fontSize: "0.75rem" }}>
       <span>{up ? "▲" : "▼"}</span>
       <span>
         {up ? "+" : ""}
@@ -47,7 +47,8 @@ function LeaderboardTable({
         <span className="pill">{rows.length} tokens</span>
       </div>
 
-      <div style={{ overflowX: "auto" }}>
+      {/* Desktop 8-column table */}
+      <div className="desktop-table">
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.9rem" }}>
           <thead>
             <tr style={{ borderBottom: "1.75px solid var(--navy)", textAlign: "left" }}>
@@ -99,6 +100,32 @@ function LeaderboardTable({
         </table>
       </div>
 
+      {/* Mobile card stack */}
+      <div className="mobile-cards">
+        {rows.map((r, i) => (
+          <div key={`m-${r.id}`} className="code-box" style={{ display: "grid", gap: 8, fontFamily: "inherit" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <span className="muted tabular" style={{ fontWeight: 800 }}>
+                  #{i + 1}
+                </span>
+                <strong>{r.symbol.toUpperCase()}</strong>
+                <span className="pill" style={{ fontSize: "0.68rem", padding: "1px 8px" }}>
+                  {r.sector}
+                </span>
+              </div>
+              <MoveBadge pct={r.change7dPct} />
+            </div>
+            <div className="tabular muted" style={{ fontSize: "0.78rem", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
+              <span>Price: <strong style={{ color: "var(--navy)" }}>{fmtPrice(r.priceUsd)}</strong></span>
+              <span>MCap: {fmtUsd(r.marketCapUsd)}</span>
+              <span>Solana Liq: {fmtUsd(r.solanaLiquidityUsd)}</span>
+              <span>Pool Age: {Math.round(r.poolAgeDays)}d</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
       <SourceDrilldown label="Inspect CoinGecko endpoints behind this table" sources={sources} />
     </section>
   );
@@ -135,17 +162,33 @@ export function GainersClient({
   if (!data) {
     return (
       <div className="card" style={{ marginTop: 24, display: "grid", gap: 12 }}>
-        <h3 style={{ margin: 0 }}>No cached gainers report yet</h3>
-        <p className="muted" style={{ margin: 0 }}>
-          Click below to build the live filtered Solana Top 10 gainers &amp; losers from CoinGecko (or run{" "}
-          <span className="mono">npm run gainers</span>).
+        <span className="pill pill-blue" style={{ justifySelf: "start" }}>
+          Live Data Ready on Demand
+        </span>
+        <h3 style={{ margin: 0 }}>Filtered movers refresh on demand</h3>
+        <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
+          To comply with CoinGecko&apos;s data retention rules, Wissen never stores raw market tables in the repository.
+          Tap below to fetch the latest liquidity-screened Top 10 weekly movers live.
         </p>
         <div>
           <button type="button" className="btn btn-primary" onClick={refresh} disabled={loading}>
-            {loading ? "Fetching live Solana universe…" : "Build live Gainers & Losers"}
+            {loading ? "Fetching live Solana universe…" : "Load Live Gainers & Losers"}
           </button>
         </div>
-        {error && <p style={{ margin: 0, fontWeight: 700 }}>{error}</p>}
+        {error && (
+          <div className="code-box" role="alert">
+            <strong>Live fetch note:</strong> {error}
+          </div>
+        )}
+        <details>
+          <summary className="muted" style={{ cursor: "pointer", fontSize: "0.78rem", fontWeight: 600 }}>
+            Developer / local CLI note
+          </summary>
+          <p className="muted" style={{ margin: "6px 0 0", fontSize: "0.78rem" }}>
+            Set <span className="mono">COINGECKO_API_KEY</span> in your environment (or run{" "}
+            <span className="mono">npm run gainers</span> locally) to populate the short-lived cache.
+          </p>
+        </details>
       </div>
     );
   }
@@ -155,13 +198,12 @@ export function GainersClient({
 
   return (
     <div style={{ display: "grid", gap: 22, marginTop: 24 }}>
-      {/* Transparent config thresholds bar (SPEC Section 5) */}
       <div className="card card-tint" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 14 }}>
         <div style={{ display: "grid", gap: 4 }}>
           <div className="stat-label">Active Liquidity &amp; Safety Filters (from config.ts)</div>
-          <div className="tabular" style={{ fontSize: "0.9rem", fontWeight: 700 }}>
-            Solana Liquidity ≥ {fmtUsd(th.minSolanaLiquidityUsd)} · 24h Vol ≥ {fmtUsd(th.minSolanaVolume24hUsd)} · Pool
-            Age ≥ {th.minPoolAgeDays}d · MCap ≥ {fmtUsd(th.minMarketCapUsd)}
+          <div className="tabular" style={{ fontSize: "0.88rem", fontWeight: 700 }}>
+            Solana Liq ≥ {fmtUsd(th.minSolanaLiquidityUsd)} · 24h Vol ≥ {fmtUsd(th.minSolanaVolume24hUsd)} · Pool Age ≥{" "}
+            {th.minPoolAgeDays}d · MCap ≥ {fmtUsd(th.minMarketCapUsd)}
           </div>
           <div className="muted" style={{ fontSize: "0.8rem" }}>
             {data.report.eligibleCount} qualified Solana tokens · updated {new Date(data.generatedAt).toUTCString()}

@@ -36,10 +36,10 @@ export function RotationChart({
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 14 }}>
         <div>
           <span className="pill pill-blue">Lead Module · Narrative Rotation Tracker</span>
-          <h2 style={{ margin: "10px 0 4px", fontSize: "1.65rem", letterSpacing: "-0.03em" }}>
+          <h2 style={{ margin: "10px 0 4px", fontSize: "clamp(1.35rem, 4vw, 1.65rem)", letterSpacing: "-0.03em" }}>
             7-Day Market-Share Rotation Delta
           </h2>
-          <p className="muted tabular" style={{ margin: 0, fontSize: "0.9rem" }}>
+          <p className="muted tabular" style={{ margin: 0, fontSize: "0.88rem" }}>
             {tokenCount} qualified Solana tokens · Tracked cap {fmtUsd(trackedMcapNowUsd)} (was {fmtUsd(trackedMcap7dUsd)}) ·
             Leader: <strong style={{ color: "var(--navy)" }}>{leader ?? "None"}</strong>
           </p>
@@ -58,13 +58,13 @@ export function RotationChart({
             className={`btn btn-sm${mode === "exLargest" ? " btn-primary" : ""}`}
             onClick={() => setMode("exLargest")}
           >
-            Ex-Largest Token (Concentration Check)
+            Ex-Largest Check
           </button>
         </div>
       </div>
 
-      {/* Diverging bar chart (blue = expansion, navy = contraction; zero red/green reliance) */}
-      <div style={{ display: "grid", gap: 12 }}>
+      {/* Diverging bar chart: stacks cleanly on mobile so bars stay 100% wide */}
+      <div style={{ display: "grid", gap: 10 }}>
         {sectors.map((s) => {
           const val = mode === "overall" ? s.deltaPp : s.deltaExLargestPp;
           const pctWidth = val === null ? 0 : Math.min(100, (Math.abs(val) / maxAbs) * 100);
@@ -74,18 +74,13 @@ export function RotationChart({
           return (
             <div
               key={s.sector}
+              className="rot-row"
               style={{
-                display: "grid",
-                gridTemplateColumns: "minmax(125px, 165px) 1fr minmax(92px, 115px)",
-                alignItems: "center",
-                gap: 12,
-                padding: "10px 12px",
-                borderRadius: 12,
                 border: isLeader ? "1.75px solid var(--blue)" : "1.5px solid rgba(11, 31, 75, 0.16)",
                 background: isLeader ? "var(--blue-tint)" : "var(--paper)",
               }}
             >
-              <div>
+              <div className="rot-meta">
                 <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                   <strong>{s.sector}</strong>
                   {isLeader && (
@@ -106,6 +101,7 @@ export function RotationChart({
 
               {/* Center-zero diverging track */}
               <div
+                className="rot-bar"
                 style={{
                   display: "grid",
                   gridTemplateColumns: "1fr 2px 1fr",
@@ -118,7 +114,6 @@ export function RotationChart({
                 }}
                 aria-label={`${s.sector} delta ${fmtPp(val)}`}
               >
-                {/* Negative half (right-aligned toward center line) */}
                 <div style={{ display: "flex", justifyContent: "flex-end", height: "100%" }}>
                   {val !== null && !pos && (
                     <div
@@ -132,10 +127,8 @@ export function RotationChart({
                   )}
                 </div>
 
-                {/* Zero axis */}
                 <div style={{ width: 2, height: "100%", background: "var(--navy)" }} />
 
-                {/* Positive half (left-aligned from center line) */}
                 <div style={{ display: "flex", justifyContent: "flex-start", height: "100%" }}>
                   {val !== null && pos && (
                     <div
@@ -150,7 +143,7 @@ export function RotationChart({
                 </div>
               </div>
 
-              <div className="tabular" style={{ textAlign: "right", fontWeight: 800, fontSize: "0.95rem" }}>
+              <div className="rot-delta tabular" style={{ fontWeight: 800, fontSize: "0.95rem" }}>
                 {val === null ? (
                   <span className="muted">n/a</span>
                 ) : (
@@ -165,8 +158,8 @@ export function RotationChart({
         })}
       </div>
 
-      {/* Full data table including Concentration Check & Scale Check */}
-      <div style={{ overflowX: "auto" }}>
+      {/* Desktop full metrics table */}
+      <div className="desktop-table">
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.86rem" }}>
           <thead>
             <tr style={{ borderBottom: "1.75px solid var(--navy)", textAlign: "left" }}>
@@ -224,6 +217,28 @@ export function RotationChart({
             ))}
           </tbody>
         </table>
+      </div>
+
+      {/* Mobile compact scale & concentration breakdown cards */}
+      <div className="mobile-cards">
+        {sectors.map((s) => (
+          <div key={`m-${s.sector}`} className="code-box" style={{ display: "grid", gap: 6, fontFamily: "inherit" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <strong>
+                {s.sector} ({s.tokenCount})
+              </strong>
+              <span className="tabular" style={{ fontWeight: 800, color: s.deltaPp >= 0 ? "var(--blue)" : "var(--navy)" }}>
+                {fmtPp(s.deltaPp)}
+              </span>
+            </div>
+            <div className="tabular muted" style={{ fontSize: "0.78rem", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
+              <span>MCap: {fmtUsd(s.mcapNowUsd)}</span>
+              <span>Ex-Largest: {fmtPp(s.deltaExLargestPp)}</span>
+              <span>EW Index: {s.indexEqualWeightPct >= 0 ? "+" : ""}{s.indexEqualWeightPct.toFixed(1)}%</span>
+              <span>Breadth Up: {Math.round(s.breadthUpPct)}%</span>
+            </div>
+          </div>
+        ))}
       </div>
 
       <SourceDrilldown
