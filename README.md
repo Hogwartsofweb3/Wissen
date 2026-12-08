@@ -26,6 +26,7 @@ npm run dev                 # http://localhost:3000
 | `npm run dev` | Start the app locally |
 | `npm run build` / `npm start` | Production build and server |
 | `npm run ping` | Calls CoinGecko `/ping` with your key |
+| `npm run rotation` | Builds the live sector rotation report (a few minutes, a few hundred API calls) |
 | `npm test` | Unit tests |
 | `npm run typecheck` | TypeScript check |
 | `npm run purge` | Deletes all cached CoinGecko data |

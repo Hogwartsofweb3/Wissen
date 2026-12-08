@@ -40,13 +40,35 @@ export const SECTOR_PRIORITY: Sector[] = [
 /** Universe rules. PROPOSED, to confirm. */
 export const UNIVERSE = {
   baseCategory: "solana-ecosystem",
-  excludeCategories: ["stablecoins"],
+  /**
+   * Categories whose tokens are never counted: stablecoins, bridged and wrapped
+   * copies of other chains' assets. All category ids confirmed 8 Dec 2026.
+   */
+  excludeCategories: [
+    "stablecoins",
+    "yield-bearing-stablecoins",
+    "bridged-tokens",
+    "wrapped-tokens",
+    "tokenized-btc",
+  ],
+  /** Cheap pre-filter before any onchain call: CoinGecko market cap floor. */
+  minMarketCapUsd: 1_000_000,
   /** Minimum USD liquidity across the token's Solana pools. */
   minSolanaLiquidityUsd: 250_000,
-  /** Minimum age of the token's oldest Solana pool, in days. */
-  minPoolAgeDays: 14,
   /** Minimum 24h volume across Solana pools, USD. */
   minSolanaVolume24hUsd: 25_000,
+  /** Minimum age of the token's oldest meaningful Solana pool, in days. */
+  minPoolAgeDays: 14,
+  /** A pool only counts for the age test if it holds at least this much liquidity. */
+  minPoolReserveForAgeUsd: 5_000,
+  /** Safety cap on pages fetched per category (250 tokens per page). */
+  maxPagesPerCategory: 12,
+} as const;
+
+
+export const RANKING = {
+  /** A sector with fewer tokens is shown but flagged "thin" and cannot be named the leader. PROPOSED. */
+  minTokensPerSector: 3,
 } as const;
 
 export const CACHE = {

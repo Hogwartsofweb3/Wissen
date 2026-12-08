@@ -114,6 +114,7 @@ Status as of the last test. Update this table after every test call. Save no raw
 | Onchain token info | `GET /onchain/networks/solana/tokens/{address}/info` | [CONFIRMED 8 Dec] fields incl. `coingecko_coin_id,gt_score,gt_verified,holders,mint_authority,freeze_authority,is_honeypot,categories,twitter_handle,description`. Good for risk flags. |
 | Onchain token pools | `GET /onchain/networks/solana/tokens/{address}/pools` | [CONFIRMED 8 Dec] 20 pools. Fields incl. `reserve_in_usd,volume_usd,pool_created_at,market_cap_usd,fdv_usd,price_change_percentage,transactions`. Source for liquidity and pool age. |
 | Top holders | `GET /onchain/networks/solana/tokens/{address}/top_holders` | [CONFIRMED 8 Dec] 200, returns `last_updated_at,holders`. |
+| Onchain tokens batch | `GET /onchain/networks/solana/tokens/multi/{addr1,addr2,...}` | [CONFIRMED 8 Dec] up to 30 addresses per call. Fields: `address,symbol,coingecko_coin_id,price_usd,total_reserve_in_usd,volume_usd{h24},market_cap_usd,fdv_usd`. `total_reserve_in_usd` is liquidity across Solana pools only, which is what separates Solana-native tokens from multichain ones (e.g. Chainlink: 66k liquidity vs 5.6B market cap). |
 | Megafilter | `GET /onchain/pools/megafilter?networks=solana&page=1` | [CONFIRMED 8 Dec] 200 on our key, 20 pools per page. Same fields as pools. Filter params still to test. |
 | Trending pools | `GET /onchain/networks/solana/trending_pools` | [CONFIRMED 8 Dec] 200. |
 | RWA / tokenized assets | `GET /rwas/list` | [CONFIRMED 8 Dec] 1,912 items (stock 1,584, etf 316, commodity 12). Fields `id,symbol,name,asset_type`. Builder Kit also lists `/rwas/{id}`, `/rwas/{id}/market_chart`, `/rwas/{id}/tickers`, `/rwas/issuers/{id}` [UNCONFIRMED, test before use]. |
@@ -235,3 +236,70 @@ Rule: a coding agent may only use endpoints marked [CONFIRMED], or must test the
 | 8 Dec 2026 | New items added to the spec: returning-user hooks and share cards (section 3, items 8 to 10), demo mode and one-command setup (section 11), Actions/Blinks and optional mainnet (section 10), design upgrades (section 12). |
 
 Language and framework: **TypeScript**. Next.js (App Router) for UI and API routes, `@solana/web3.js` for Memo transactions, Solana wallet adapter for the stretch scorecard, Solana Actions for Blinks. Exact versions are pinned when the project is scaffolded.
+
+
+## 16. Task list
+
+Check items off as they ship. Nothing is cut (see decisions log). Deadline: **15 Dec 2026, 23:59 UTC.** Numbers in brackets point to the build order in section 11.
+
+### Foundation
+- [x] Spec written and pushed
+- [x] CoinGecko test calls, endpoints table updated [1]
+- [x] Next.js TypeScript scaffold, palette, base page
+- [x] CoinGecko client with throttle and retry
+- [x] Short-lived cache (under 24h) and `npm run purge` [2]
+- [x] README with Data Policy section (first version)
+- [x] Portable git set up, pushing to Hogwartsofweb3/Wissen
+
+### Core engine
+- [x] Solana universe filter (onchain liquidity, pool age, volume; exclude stablecoins and wrapped assets) [3]
+- [x] Sector bucketing with primary-sector priority [3]
+- [x] Rotation Delta (sector share today vs 7 days ago) [4]
+- [x] Concentration check (with and without the largest token) [4]
+- [x] Scale check / sector index (equal-weight and median 7d return, breadth) [4]
+- [ ] Config thresholds shown on the page [4]
+- [ ] Forecast record, canonical JSON and SHA-256 hash [5]
+- [ ] Memo transaction on devnet, dedicated wallet [5]
+- [ ] Verify page (paste hash, see match against transaction) [5]
+- [ ] Scorer: Hit / Miss / Open from fresh data [6]
+- [ ] Scorecard page (token and sector forecasts) [6]
+
+### Content modules
+- [ ] Top 10 weekly gainers and losers with filters [7]
+- [ ] Click-to-source panel on every number [7]
+- [ ] AI writing layer and style profile [8]
+- [ ] Number-check script (rejects drafts with unverified figures) [8]
+- [ ] Human approval screen [8]
+- [ ] Weekly note [9]
+- [ ] Weekly thesis (bull, bear, invalidation, risk flags) [9]
+- [ ] Two daily altcoin spotlights [9]
+- [ ] News stories (headline trigger plus price, liquidity, insights) [10]
+- [ ] Protocol comparison (top 3 in the winning sector) [10]
+
+### Product polish
+- [ ] Web UI: issue page, scorecard, call detail, verify, approval [11]
+- [ ] Live rotation ticker in header [11]
+- [ ] Share cards, weekly digest and X thread export [12]
+- [ ] Demo mode and one-command setup [12]
+- [ ] README screenshots or GIFs, "How CoinGecko API is used", "How Solana is used" [12]
+- [ ] CoinGecko attribution on every data view
+- [ ] Deployed live app link
+
+### Stretch
+- [ ] Solana Actions / Blinks for scored calls
+- [ ] Wallet-connected personal scorecard
+- [ ] Optional mainnet stamping
+
+### Submission
+- [ ] Demo video, up to 3 minutes, public link
+- [ ] Progress posts on X tagging @coingecko_api and @superteam
+- [ ] Submission form filled (draft answers in `docs/submission.md`)
+- [ ] Final secret and data check before the last push
+- [ ] Purge all CoinGecko data after winners are announced (22 Dec)
+
+### Open decisions (answer in chat)
+- [ ] Liquidity thresholds (proposed: $250k liquidity, 14 days pool age, $25k daily volume)
+- [ ] Sector priority order (proposed: DePIN, AI, Payments, RWA, DeFi, Memecoins)
+- [ ] AI model and key for the writing layer, plus a writing sample for the style profile
+- [ ] Dedicated devnet wallet (can be generated locally, never committed)
+- [ ] Hosting for the live app (Vercel proposed)

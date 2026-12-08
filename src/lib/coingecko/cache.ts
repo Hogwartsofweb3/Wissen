@@ -13,7 +13,7 @@ import { CACHE } from "../config";
 
 type Entry = { fetchedAt: number; ttlMs: number; body: unknown };
 
-const root = () => path.resolve(process.cwd(), CACHE.dir);
+const root = () => path.resolve(process.cwd(), process.env.WISSEN_CACHE_DIR || CACHE.dir);
 
 const keyFor = (url: string) =>
   createHash("sha256").update(url).digest("hex").slice(0, 40) + ".json";

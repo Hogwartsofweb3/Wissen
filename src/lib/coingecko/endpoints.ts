@@ -1,4 +1,4 @@
-import { cgGet } from "./client";
+import { cgGet, type Source } from "./client";
 
 /** Thin typed wrappers over endpoints CONFIRMED in SPEC section 7. */
 
@@ -55,3 +55,43 @@ export const news = (coinId?: string) => cgGet<NewsItem[]>("/news", { params: { 
 
 export type InsightItem = { title: string; description: string; related_coin_ids: string[]; posted_at: string };
 export const insights = (coinId?: string) => cgGet<InsightItem[]>("/insights", { params: { coin_id: coinId } });
+
+/** All pages of a category's markets, up to maxPages (250 tokens per page). */
+export async function allMarkets(category: string, maxPages: number, onSource?: (s: Source) => void): Promise<MarketRow[]> {
+  const rows: MarketRow[] = [];
+  for (let page = 1; page <= maxPages; page++) {
+    const r = await marketsByCategory(category, page);
+    onSource?.(r.source);
+    rows.push(...r.data);
+    if (r.data.length < 250) break;
+  }
+  return rows;
+}
+
+export type OnchainTokenAttrs = {
+  address: string;
+  symbol: string;
+  name: string;
+  coingecko_coin_id: string | null;
+  price_usd: string | null;
+  total_reserve_in_usd: string | null;
+  volume_usd: { h24?: string } | null;
+  market_cap_usd: string | null;
+  fdv_usd: string | null;
+};
+
+/** Up to 30 Solana token addresses per call. total_reserve_in_usd is liquidity across Solana pools. */
+export const onchainTokensMulti = (addresses: string[]) =>
+  cgGet<{ data: { attributes: OnchainTokenAttrs }[] }>(`/onchain/networks/solana/tokens/multi/${addresses.join(",")}`);
+
+export type OnchainPoolAttrs = {
+  address: string;
+  name: string;
+  pool_created_at: string;
+  reserve_in_usd: string;
+  volume_usd: { h24?: string } | null;
+};
+
+export const onchainTokenPools = (address: string) =>
+  cgGet<{ data: { attributes: OnchainPoolAttrs }[] }>(`/onchain/networks/solana/tokens/${address}/pools`);
+
