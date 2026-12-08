@@ -28,3 +28,5 @@ build/
 
 # Portable git (local tooling only)
 mingit/
+
+next-env.d.ts

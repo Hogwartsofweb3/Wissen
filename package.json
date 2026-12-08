@@ -1,0 +1,30 @@
+{
+  "name": "wissen",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Wissen: Solana research that gets graded.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "ping": "tsx --env-file=.env scripts/ping.ts",
+    "purge": "tsx scripts/purge_data.ts"
+  },
+  "dependencies": {
+    "@solana/web3.js": "^3.2.1",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}
