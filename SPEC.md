@@ -217,7 +217,7 @@ Rule: a coding agent may only use endpoints marked [CONFIRMED], or must test the
 - [ ] CoinGecko data is core to the product
 - [ ] Solana integration (Memo stamps, onchain data)
 - [ ] README lets a judge run the project end to end (one-command setup, demo mode) [NEW detail]
-- [ ] Verify page works against a real Memo transaction [NEW]
+- [x] Verify page works against a real Memo transaction [NEW] (2 live devnet stamps verified 8 Dec: `mfzJBeW7...`, `3GCrUrbq...`)
 - [ ] Every published number opens its source panel [NEW]
 - [ ] README has a Data Policy section
 - [ ] No keys committed
@@ -259,17 +259,17 @@ Check items off as they ship. Nothing is cut (see decisions log). Deadline: **15
 - [x] Scale check / sector index (equal-weight and median 7d return, breadth) [4]
 - [ ] Config thresholds shown on the page [4]
 - [x] Forecast record, canonical JSON and SHA-256 hash [5]
-- [x] Memo transaction on devnet, dedicated wallet (code + wallet ready; needs devnet SOL from faucet to send first live tx) [5]
+- [x] Memo transaction on devnet, dedicated wallet (live devnet stamps verified on-chain 8 Dec) [5]
 - [x] Verify page (paste hash, see match against transaction) [5]
 - [x] Scorer: Hit / Miss / Open from fresh data [6]
 - [x] Scorecard page (token and sector forecasts) [6]
 
 ### Content modules
-- [ ] Top 10 weekly gainers and losers with filters [7]
-- [ ] Click-to-source panel on every number [7]
-- [ ] AI writing layer and style profile [8]
-- [ ] Number-check script (rejects drafts with unverified figures) [8]
-- [ ] Human approval screen [8]
+- [x] Top 10 weekly gainers and losers with filters (`/gainers`, `npm run gainers`) [7]
+- [x] Click-to-source panel on every number (`SourceDrilldown`) [7]
+- [x] AI writing layer and style profile (Claude Messages API + deterministic fallback) [8]
+- [x] Number-check script (rejects drafts with unverified figures or "buy" phrasing) [8]
+- [x] Human approval screen (`/approval`) [8]
 - [ ] Weekly note [9]
 - [ ] Weekly thesis (bull, bear, invalidation, risk flags) [9]
 - [ ] Two daily altcoin spotlights [9]
@@ -300,6 +300,6 @@ Check items off as they ship. Nothing is cut (see decisions log). Deadline: **15
 ### Open decisions (answer in chat)
 - [ ] Liquidity thresholds (proposed: $250k liquidity, 14 days pool age, $25k daily volume)
 - [ ] Sector priority order (proposed: DePIN, AI, Payments, RWA, DeFi, Memecoins)
-- [ ] AI model and key for the writing layer, plus a writing sample for the style profile
+- [x] AI model and key for the writing layer: **Claude** (`ANTHROPIC_API_KEY` in `.env`, default `claude-sonnet-4-5-20250929`; writing sample still optional to refine voice)
 - [x] Dedicated devnet wallet (generated locally at `devnet-keypair.json`, gitignored; pubkey `3qgHuSzEu4S1btarM82uvfvm1X6VeTtwJ5EHxT4Qr1Sn`)
 - [ ] Hosting for the live app (Vercel proposed)

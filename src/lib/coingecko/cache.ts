@@ -13,7 +13,7 @@ import { CACHE } from "../config";
 
 type Entry = { fetchedAt: number; ttlMs: number; body: unknown };
 
-const root = () => path.resolve(process.cwd(), process.env.WISSEN_CACHE_DIR || CACHE.dir);
+const root = () => path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.WISSEN_CACHE_DIR || CACHE.dir);
 
 const keyFor = (url: string) =>
   createHash("sha256").update(url).digest("hex").slice(0, 40) + ".json";
@@ -41,12 +41,12 @@ export async function purgeExpired(): Promise<number> {
   let removed = 0;
   let files: string[] = [];
   try {
-    files = await fs.readdir(root());
+    files = await fs.readdir(/*turbopackIgnore: true*/ root());
   } catch {
     return 0;
   }
   for (const f of files) {
-    const p = path.join(root(), f);
+    const p = path.join(/*turbopackIgnore: true*/ root(), f);
     try {
       const e = JSON.parse(await fs.readFile(p, "utf8")) as Entry;
       if (Date.now() - e.fetchedAt > e.ttlMs) {

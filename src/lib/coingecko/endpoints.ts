@@ -107,3 +107,38 @@ export type OnchainPoolAttrs = {
 export const onchainTokenPools = (address: string) =>
   cgGet<{ data: { attributes: OnchainPoolAttrs }[] }>(`/onchain/networks/solana/tokens/${address}/pools`);
 
+export type OnchainTokenInfoAttrs = {
+  address: string;
+  name: string;
+  symbol: string;
+  coingecko_coin_id: string | null;
+  gt_score: number | null;
+  gt_verified?: boolean | null;
+  holders?: { count?: number; distribution_percentage?: Record<string, string> } | null;
+  mint_authority: string | null;
+  freeze_authority: string | null;
+  is_honeypot: boolean | null;
+  categories?: string[];
+  description?: string | null;
+};
+
+export const onchainTokenInfo = (address: string) =>
+  cgGet<{ data: { attributes: OnchainTokenInfoAttrs } }>(`/onchain/networks/solana/tokens/${address}/info`);
+
+export type TopGainerLoserRow = {
+  id: string;
+  symbol: string;
+  name: string;
+  image?: string;
+  market_cap_rank: number | null;
+  usd: number;
+  usd_24h_vol: number;
+  usd_7d_change?: number;
+  usd_24h_change?: number;
+};
+
+export const topGainersLosers = (duration: "24h" | "7d" = "7d") =>
+  cgGet<{ top_gainers: TopGainerLoserRow[]; top_losers: TopGainerLoserRow[] }>("/coins/top_gainers_losers", {
+    params: { vs_currency: "usd", duration, top_coins: 1000 },
+  });
+

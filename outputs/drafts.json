@@ -1,0 +1,307 @@
+[
+  {
+    "id": "draft-2026-12-08-weekly-note",
+    "kind": "weekly_note",
+    "title": "Solana Weekly Narrative Rotation (2026-12-08): RWA Leads",
+    "body": "Across 86 verified Solana tokens, tracked market cap moved from $7.69B to $6.60B over the 7-day window.\n\nRWA led Solana sector rotation with +0.71pp to 13.6% share ($898.5M across 29 tokens). Excluding its largest token NVDAX (14% of sector), the sector delta held at +0.71pp. On the equal-weight scale check, RWA returned -4.7% with 24% of tokens positive.\n\nAt the opposite end, DeFi posted -0.75pp ($3.38B across 13 tokens, equal-weight -14.8%).\n\nResearch only, not financial advice. Data by CoinGecko API.",
+    "provider": "deterministic-fallback",
+    "model": "template-v1 (set ANTHROPIC_API_KEY for Claude)",
+    "createdAt": "2026-12-08T21:22:14.228Z",
+    "inputJson": {
+      "generatedAt": "2026-12-08T20:44:26.309Z",
+      "baselineFrom": "2026-12-01T20:44:11.531Z",
+      "baselineTo": "2026-12-02T00:00:00.000Z",
+      "thresholds": {
+        "minSolanaLiquidityUsd": 250000,
+        "minSolanaVolume24hUsd": 25000,
+        "minPoolAgeDays": 14,
+        "minPoolReserveForAgeUsd": 5000,
+        "minMarketCapUsd": 1000000
+      },
+      "report": {
+        "tokenCount": 86,
+        "trackedMcapNowUsd": 6600514715.773803,
+        "trackedMcap7dUsd": 7686916828.116583,
+        "leader": "RWA",
+        "sectors": [
+          {
+            "sector": "RWA",
+            "tokenCount": 29,
+            "mcapNowUsd": 898466738.9282768,
+            "mcap7dUsd": 991532412.6549089,
+            "shareNowPct": 13.612070840189713,
+            "shareThenPct": 12.898961115699365,
+            "deltaPp": 0.7131097244903479,
+            "largest": {
+              "id": "nvidia-xstock",
+              "symbol": "nvdax",
+              "shareOfSectorPct": 13.510616973033345
+            },
+            "deltaExLargestPp": 0.7137521937743418,
+            "indexEqualWeightPct": -4.7330947332607805,
+            "indexMedianPct": -2.4273548145834822,
+            "breadthUpPct": 24.137931034482758
+          },
+          {
+            "sector": "Memecoins",
+            "tokenCount": 29,
+            "mcapNowUsd": 1242679360.9044003,
+            "mcap7dUsd": 1422295539.598657,
+            "shareNowPct": 18.827006898941768,
+            "shareThenPct": 18.50280901175227,
+            "deltaPp": 0.3241978871894986,
+            "largest": {
+              "id": "official-trump",
+              "symbol": "trump",
+              "shareOfSectorPct": 18.3437846486651
+            },
+            "deltaExLargestPp": 0.0701874032581884,
+            "indexEqualWeightPct": -7.085223074824434,
+            "indexMedianPct": -10.742115430205468,
+            "breadthUpPct": 20.689655172413794
+          },
+          {
+            "sector": "Payments",
+            "tokenCount": 1,
+            "mcapNowUsd": 16435725.283821864,
+            "mcap7dUsd": 14607330.432704482,
+            "shareNowPct": 0.24900672131741536,
+            "shareThenPct": 0.190028469922752,
+            "deltaPp": 0.05897825139466337,
+            "largest": {
+              "id": "credible-finance",
+              "symbol": "cred",
+              "shareOfSectorPct": 100
+            },
+            "deltaExLargestPp": null,
+            "indexEqualWeightPct": 12.516968495970904,
+            "indexMedianPct": 12.516968495970904,
+            "breadthUpPct": 100
+          },
+          {
+            "sector": "DePIN",
+            "tokenCount": 5,
+            "mcapNowUsd": 780323036.8367227,
+            "mcap7dUsd": 918624647.8092324,
+            "shareNowPct": 11.82215433853847,
+            "shareThenPct": 11.9504954762768,
+            "deltaPp": -0.1283411377383299,
+            "largest": {
+              "id": "render-token",
+              "symbol": "render",
+              "shareOfSectorPct": 77.13835277105923
+            },
+            "deltaExLargestPp": 0.047668431549371615,
+            "indexEqualWeightPct": -19.7328869411539,
+            "indexMedianPct": -13.620609907336846,
+            "breadthUpPct": 0
+          },
+          {
+            "sector": "AI",
+            "tokenCount": 9,
+            "mcapNowUsd": 287286653.2059175,
+            "mcap7dUsd": 351672541.9094253,
+            "shareNowPct": 4.352488640308073,
+            "shareThenPct": 4.574949225716947,
+            "deltaPp": -0.22246058540887326,
+            "largest": {
+              "id": "virtual-protocol",
+              "symbol": "virtual",
+              "shareOfSectorPct": 60.63411219819771
+            },
+            "deltaExLargestPp": 0.16427512408207434,
+            "indexEqualWeightPct": -4.4795197395688735,
+            "indexMedianPct": -15.568348667223253,
+            "breadthUpPct": 44.44444444444444
+          },
+          {
+            "sector": "DeFi",
+            "tokenCount": 13,
+            "mcapNowUsd": 3375323200.6146674,
+            "mcap7dUsd": 3988184355.711657,
+            "shareNowPct": 51.137272560704616,
+            "shareThenPct": 51.882756700631894,
+            "deltaPp": -0.745484139927278,
+            "largest": {
+              "id": "pump-fun",
+              "symbol": "pump",
+              "shareOfSectorPct": 24.869488459603588
+            },
+            "deltaExLargestPp": -0.5552013175239239,
+            "indexEqualWeightPct": -14.790951832310835,
+            "indexMedianPct": -16.160379064927135,
+            "breadthUpPct": 7.6923076923076925
+          }
+        ]
+      }
+    },
+    "sources": [
+      {
+        "endpoint": "/coins/list",
+        "fetchedAt": "2026-12-08T20:43:03.126Z"
+      },
+      {
+        "endpoint": "/coins/markets",
+        "fetchedAt": "2026-12-08T20:43:53.219Z"
+      },
+      {
+        "endpoint": "/onchain/networks/solana/tokens/{address}/pools",
+        "fetchedAt": "2026-12-08T20:44:11.508Z"
+      },
+      {
+        "endpoint": "/onchain/networks/solana/tokens/multi/{addresses}",
+        "fetchedAt": "2026-12-08T20:43:56.137Z"
+      },
+      {
+        "endpoint": "/coins/{id}/market_chart",
+        "fetchedAt": "2026-12-08T20:44:26.307Z"
+      }
+    ],
+    "numberCheck": {
+      "passed": true,
+      "checkedCount": 15,
+      "verified": [
+        {
+          "raw": "86",
+          "value": 86,
+          "explicitSign": null,
+          "tolerance": 0.550000086,
+          "context": "Across 86 verified Solana tokens, tra",
+          "matchedPath": "$.report.tokenCount",
+          "matchedValue": 86
+        },
+        {
+          "raw": "$7.69B",
+          "value": 7690000000,
+          "explicitSign": null,
+          "tolerance": 5500007.69,
+          "context": "acked market cap moved from $7.69B to $6.60B over the 7-day wi",
+          "matchedPath": "$.report.trackedMcap7dUsd",
+          "matchedValue": 7686916828.116583
+        },
+        {
+          "raw": "$6.60B",
+          "value": 6600000000,
+          "explicitSign": null,
+          "tolerance": 5500006.6,
+          "context": "et cap moved from $7.69B to $6.60B over the 7-day window. RWA",
+          "matchedPath": "$.report.trackedMcapNowUsd",
+          "matchedValue": 6600514715.773803
+        },
+        {
+          "raw": "+0.71pp",
+          "value": 0.71,
+          "explicitSign": "+",
+          "tolerance": 0.00550000071,
+          "context": "Solana sector rotation with +0.71pp to 13.6% share ($898.5M acr",
+          "matchedPath": "$.report.sectors[0].deltaPp",
+          "matchedValue": 0.7131097244903479
+        },
+        {
+          "raw": "13.6%",
+          "value": 13.6,
+          "explicitSign": null,
+          "tolerance": 0.05500001360000001,
+          "context": "or rotation with +0.71pp to 13.6% share ($898.5M across 29 to",
+          "matchedPath": "$.report.sectors[0].shareNowPct",
+          "matchedValue": 13.612070840189713
+        },
+        {
+          "raw": "$898.5M",
+          "value": 898500000,
+          "explicitSign": null,
+          "tolerance": 55000.89850000001,
+          "context": "ith +0.71pp to 13.6% share ($898.5M across 29 tokens). Excludin",
+          "matchedPath": "$.report.sectors[0].mcapNowUsd",
+          "matchedValue": 898466738.9282768
+        },
+        {
+          "raw": "29",
+          "value": 29,
+          "explicitSign": null,
+          "tolerance": 0.550000029,
+          "context": "13.6% share ($898.5M across 29 tokens). Excluding its larg",
+          "matchedPath": "$.report.sectors[0].tokenCount",
+          "matchedValue": 29
+        },
+        {
+          "raw": "14%",
+          "value": 14,
+          "explicitSign": null,
+          "tolerance": 0.5500000140000001,
+          "context": "ng its largest token NVDAX (14% of sector), the sector delt",
+          "matchedPath": "$.thresholds.minPoolAgeDays",
+          "matchedValue": 14
+        },
+        {
+          "raw": "+0.71pp",
+          "value": 0.71,
+          "explicitSign": "+",
+          "tolerance": 0.00550000071,
+          "context": "), the sector delta held at +0.71pp. On the equal-weight scale",
+          "matchedPath": "$.report.sectors[0].deltaPp",
+          "matchedValue": 0.7131097244903479
+        },
+        {
+          "raw": "-4.7%",
+          "value": -4.7,
+          "explicitSign": "-",
+          "tolerance": 0.05500000470000001,
+          "context": "t scale check, RWA returned -4.7% with 24% of tokens positive",
+          "matchedPath": "$.report.sectors[0].indexEqualWeightPct",
+          "matchedValue": -4.7330947332607805
+        },
+        {
+          "raw": "24%",
+          "value": 24,
+          "explicitSign": null,
+          "tolerance": 0.550000024,
+          "context": "ck, RWA returned -4.7% with 24% of tokens positive. At the",
+          "matchedPath": "$.report.sectors[0].breadthUpPct",
+          "matchedValue": 24.137931034482758
+        },
+        {
+          "raw": "-0.75pp",
+          "value": -0.75,
+          "explicitSign": "-",
+          "tolerance": 0.00550000075,
+          "context": "e opposite end, DeFi posted -0.75pp ($3.38B across 13 tokens, e",
+          "matchedPath": "$.report.sectors[5].deltaPp",
+          "matchedValue": -0.745484139927278
+        },
+        {
+          "raw": "$3.38B",
+          "value": 3380000000,
+          "explicitSign": null,
+          "tolerance": 5500003.38,
+          "context": "e end, DeFi posted -0.75pp ($3.38B across 13 tokens, equal-wei",
+          "matchedPath": "$.report.sectors[5].mcapNowUsd",
+          "matchedValue": 3375323200.6146674
+        },
+        {
+          "raw": "13",
+          "value": 13,
+          "explicitSign": null,
+          "tolerance": 0.550000013,
+          "context": "sted -0.75pp ($3.38B across 13 tokens, equal-weight -14.8%",
+          "matchedPath": "$.report.sectors[0].shareThenPct",
+          "matchedValue": 12.898961115699365
+        },
+        {
+          "raw": "-14.8%",
+          "value": -14.8,
+          "explicitSign": "-",
+          "tolerance": 0.05500001480000001,
+          "context": "oss 13 tokens, equal-weight -14.8%). Research only, not finan",
+          "matchedPath": "$.report.sectors[5].indexEqualWeightPct",
+          "matchedValue": -14.790951832310835
+        }
+      ],
+      "rejected": [],
+      "complianceViolations": []
+    },
+    "status": "pending_review",
+    "reviewedAt": null,
+    "reviewerNote": null
+  }
+]
