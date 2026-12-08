@@ -63,6 +63,9 @@ wissen:v1|<forecastId>|<sha256-hex>
 
 Devnet is the default (`SOLANA_CLUSTER=devnet`). Switching to `mainnet-beta` requires only updating `SOLANA_CLUSTER`, `SOLANA_RPC_URL`, and pointing `SOLANA_KEYPAIR_PATH` (or `SOLANA_KEYPAIR_JSON`) to a dedicated funded wallet.
 
+- **Solana Actions / Blinks:** `/actions.json` and `/api/actions/call/[id]` implement Solana Actions v2.2 so any stamped forecast can be shared as a research-only Blink with its dynamic SVG card (`/api/card`), verification link, and an optional zero-SOL research bookmark Memo transaction (`wissen:follow:v1|<id>|<hash>`). No swap or payment instructions are ever included.
+- **Wallet-connected Personal Scorecard:** Connect Phantom or Solflare (or watch any Solana address) on `/scorecard` to filter a personal watchlist synced with on-chain `wissen:follow:v1` Memo bookmarks (`/api/wallet/follows`).
+
 ### How to verify a forecast hash against its Solana transaction
 
 1. **In the app:** Open `/verify`, pick any logged forecast (or switch to manual mode to paste raw JSON + transaction signature), and click **Verify**. Change a single character in the JSON to confirm tamper detection rejects it.

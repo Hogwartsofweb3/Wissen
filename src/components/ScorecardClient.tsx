@@ -1,10 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ForecastRecord, ForecastStatus } from "@/lib/forecasts/schema";
 import type { ScorecardSummary } from "@/lib/forecasts/store";
 import { SourceDrilldown } from "./SourceBadge";
+
+type SolanaProvider = {
+  isPhantom?: boolean;
+  isSolflare?: boolean;
+  connect: () => Promise<{ publicKey: { toString: () => string } }>;
+  disconnect?: () => Promise<void>;
+};
+
+declare global {
+  interface Window {
+    solana?: SolanaProvider;
+    solflare?: SolanaProvider;
+  }
+}
 
 const fmtUsd = (n: number) =>
   n >= 100
@@ -41,6 +55,29 @@ function StatusPill({ status }: { status: ForecastStatus }) {
   );
 }
 
+function computeSummary(records: ForecastRecord[]): ScorecardSummary {
+  let stamped = 0;
+  let hits = 0;
+  let misses = 0;
+  let open = 0;
+  for (const r of records) {
+    if (r.stamp) stamped++;
+    const st = r.score?.status ?? "Open";
+    if (st === "Hit") hits++;
+    else if (st === "Miss") misses++;
+    else open++;
+  }
+  const finalized = hits + misses;
+  return {
+    total: records.length,
+    stamped,
+    hits,
+    misses,
+    open,
+    hitRatePct: finalized > 0 ? (hits / finalized) * 100 : null,
+  };
+}
+
 export function ScorecardClient({
   forecasts,
   summary,
@@ -50,8 +87,116 @@ export function ScorecardClient({
 }) {
   const [filterStatus, setFilterStatus] = useState<"All" | ForecastStatus>("All");
   const [filterKind, setFilterKind] = useState<"all" | "token" | "sector">("all");
+  const [personalOnly, setPersonalOnly] = useState(false);
+
+  // Wallet-connected personal scorecard state (SPEC Section 10 stretch)
+  const [walletAddr, setWalletAddr] = useState<string | null>(null);
+  const [watchInput, setWatchInput] = useState("");
+  const [walletError, setWalletError] = useState<string | null>(null);
+  const [followedIds, setFollowedIds] = useState<string[]>([]);
+  const [onChainSynced, setOnChainSynced] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Persist local follows per wallet address + sync any on-chain `wissen:follow:v1` memos
+  useEffect(() => {
+    if (!walletAddr) {
+      setFollowedIds([]);
+      setOnChainSynced(false);
+      return;
+    }
+    const key = `wissen:follows:${walletAddr}`;
+    let local: string[] = [];
+    try {
+      const saved = localStorage.getItem(key);
+      if (saved) local = JSON.parse(saved) as string[];
+    } catch {
+      local = [];
+    }
+    setFollowedIds(local);
+
+    let cancelled = false;
+    fetch(`/api/wallet/follows?address=${encodeURIComponent(walletAddr)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json: { followedIds?: string[] } | null) => {
+        if (cancelled || !json?.followedIds) return;
+        const merged = [...new Set([...local, ...json.followedIds])];
+        setFollowedIds(merged);
+        setOnChainSynced(true);
+        try {
+          localStorage.setItem(key, JSON.stringify(merged));
+        } catch {
+          // ignore storage quota
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setOnChainSynced(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [walletAddr]);
+
+  async function connectBrowserWallet() {
+    setWalletError(null);
+    const provider = window.solana || window.solflare;
+    if (!provider) {
+      setWalletError("No Phantom/Solflare extension detected—paste any Solana address below to preview Personal Scorecard.");
+      return;
+    }
+    try {
+      const resp = await provider.connect();
+      setWalletAddr(resp.publicKey.toString());
+    } catch (err) {
+      setWalletError(err instanceof Error ? err.message : "Wallet connection cancelled.");
+    }
+  }
+
+  function disconnectWallet() {
+    void window.solana?.disconnect?.();
+    setWalletAddr(null);
+    setPersonalOnly(false);
+    setWalletError(null);
+  }
+
+  function applyWatchAddress(e: React.FormEvent) {
+    e.preventDefault();
+    const cleaned = watchInput.trim();
+    if (cleaned.length < 32 || cleaned.length > 48) {
+      setWalletError("Enter a valid base58 Solana wallet address (32–44 characters).");
+      return;
+    }
+    setWalletError(null);
+    setWalletAddr(cleaned);
+  }
+
+  function toggleFollow(id: string) {
+    if (!walletAddr) return;
+    const next = followedIds.includes(id) ? followedIds.filter((x) => x !== id) : [...followedIds, id];
+    setFollowedIds(next);
+    try {
+      localStorage.setItem(`wissen:follows:${walletAddr}`, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  }
+
+  async function copyBlinkUrl(id: string) {
+    const blinkUrl = `${window.location.origin}/api/actions/call/${encodeURIComponent(id)}`;
+    await navigator.clipboard.writeText(blinkUrl);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 1800);
+  }
+
+  const followedSet = useMemo(() => new Set(followedIds), [followedIds]);
+  const personalRecords = useMemo(
+    () => forecasts.filter((f) => followedSet.has(f.id)),
+    [forecasts, followedSet],
+  );
+  const activeSummary = personalOnly && walletAddr ? computeSummary(personalRecords) : summary;
 
   const visible = forecasts.filter((r) => {
+    if (personalOnly && walletAddr && !followedSet.has(r.id)) return false;
     const st = r.score?.status ?? "Open";
     if (filterStatus !== "All" && st !== filterStatus) return false;
     if (filterKind !== "all" && r.payload.kind !== filterKind) return false;
@@ -60,23 +205,86 @@ export function ScorecardClient({
 
   return (
     <div>
+      {/* Wallet-Connected Personal Scorecard bar (SPEC Section 10 stretch) */}
+      <section className="card card-tint" style={{ marginTop: 22, display: "grid", gap: 12 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+          <div>
+            <div className="stat-label">Personal Scorecard · Solana Wallet Sync</div>
+            {walletAddr ? (
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
+                <span className="mono" style={{ fontWeight: 700, fontSize: "0.86rem" }}>
+                  {walletAddr.slice(0, 6)}…{walletAddr.slice(-6)}
+                </span>
+                <span className="pill pill-blue tabular">{followedIds.length} followed</span>
+                {onChainSynced && <span className="pill">Synced on-chain Memos</span>}
+              </div>
+            ) : (
+              <p className="muted" style={{ margin: "4px 0 0", fontSize: "0.86rem" }}>
+                Connect Phantom / Solflare (or watch any Solana address) to build your personal watchlist and sync
+                Blink follow Memos.
+              </p>
+            )}
+          </div>
+
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {walletAddr ? (
+              <>
+                <button
+                  type="button"
+                  className={`btn btn-sm${personalOnly ? " btn-primary" : ""}`}
+                  onClick={() => setPersonalOnly((v) => !v)}
+                >
+                  {personalOnly ? "Showing Personal Watchlist ✓" : "View Personal Watchlist"}
+                </button>
+                <button type="button" className="btn btn-sm" onClick={disconnectWallet}>
+                  Disconnect
+                </button>
+              </>
+            ) : (
+              <button type="button" className="btn btn-sm btn-navy" onClick={connectBrowserWallet}>
+                Connect Solana Wallet
+              </button>
+            )}
+          </div>
+        </div>
+
+        {!walletAddr && (
+          <form onSubmit={applyWatchAddress} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <input
+              className="input mono"
+              style={{ flex: "1 1 280px", padding: "8px 12px", fontSize: "0.82rem" }}
+              placeholder="Or paste any Solana wallet address to preview Personal Scorecard..."
+              value={watchInput}
+              onChange={(e) => setWatchInput(e.target.value)}
+            />
+            <button type="submit" className="btn btn-sm">
+              Watch Address
+            </button>
+          </form>
+        )}
+
+        {walletError && (
+          <p style={{ margin: 0, fontSize: "0.82rem", fontWeight: 700, color: "var(--navy)" }}>{walletError}</p>
+        )}
+      </section>
+
       {/* Bento summary strip */}
       <section className="bento-4" aria-label="Scorecard summary">
         <div className="card card-navy">
           <div className="stat-label" style={{ color: "#9eb8ee" }}>
-            Hit Rate (Finalized)
+            {personalOnly ? "Personal Hit Rate" : "Hit Rate (Finalized)"}
           </div>
           <div className="stat-value tabular">
-            {summary.hitRatePct === null ? "Pending" : `${summary.hitRatePct.toFixed(1)}%`}
+            {activeSummary.hitRatePct === null ? "Pending" : `${activeSummary.hitRatePct.toFixed(1)}%`}
           </div>
           <p className="muted" style={{ margin: "6px 0 0", fontSize: "0.82rem" }}>
-            {summary.hits} Hit · {summary.misses} Miss · {summary.open} Open
+            {activeSummary.hits} Hit · {activeSummary.misses} Miss · {activeSummary.open} Open
           </p>
         </div>
 
         <div className="card">
-          <div className="stat-label">Logged Forecasts</div>
-          <div className="stat-value tabular">{summary.total}</div>
+          <div className="stat-label">{personalOnly ? "Followed Calls" : "Logged Forecasts"}</div>
+          <div className="stat-value tabular">{activeSummary.total}</div>
           <p className="muted" style={{ margin: "6px 0 0", fontSize: "0.82rem" }}>
             Immutable canonical JSON records
           </p>
@@ -85,7 +293,7 @@ export function ScorecardClient({
         <div className="card card-tint">
           <div className="stat-label">Solana Memo Stamps</div>
           <div className="stat-value tabular">
-            {summary.stamped} / {summary.total}
+            {activeSummary.stamped} / {activeSummary.total}
           </div>
           <p className="muted" style={{ margin: "6px 0 0", fontSize: "0.82rem" }}>
             Cryptographically verifiable on-chain
@@ -150,9 +358,13 @@ export function ScorecardClient({
       {/* Forecast list */}
       {visible.length === 0 ? (
         <div className="card" style={{ textAlign: "center", padding: "40px 24px" }}>
-          <h3 style={{ margin: "0 0 8px" }}>No forecasts match this filter yet.</h3>
+          <h3 style={{ margin: "0 0 8px" }}>
+            {personalOnly ? "No calls in your personal watchlist yet." : "No forecasts match this filter yet."}
+          </h3>
           <p className="muted" style={{ margin: 0 }}>
-            Forecasts appear here as soon as they are logged and stamped on Solana.
+            {personalOnly
+              ? "Switch off Personal Watchlist and click Follow on any call to track it here."
+              : "Forecasts appear here as soon as they are logged and stamped on Solana."}
           </p>
         </div>
       ) : (
@@ -160,6 +372,8 @@ export function ScorecardClient({
           {visible.map((rec) => {
             const st = rec.score?.status ?? "Open";
             const p = rec.payload;
+            const isFollowed = followedSet.has(rec.id);
+
             return (
               <article key={rec.id} className="card card-lift">
                 {/* Header row */}
@@ -176,28 +390,42 @@ export function ScorecardClient({
                     <StatusPill status={st} />
                     <span className="pill">{p.sector}</span>
                     <span className="pill pill-blue">{p.kind === "token" ? "Token Thesis" : "Sector Rotation Call"}</span>
-                    <span className="mono muted" style={{ fontSize: "0.78rem" }}>
+                    <Link href={`/scorecard/${encodeURIComponent(rec.id)}`} className="mono" style={{ fontSize: "0.78rem", fontWeight: 700 }}>
                       {rec.id}
-                    </span>
+                    </Link>
                   </div>
 
-                  {rec.stamp ? (
-                    <Link href={`/verify?id=${encodeURIComponent(rec.id)}`} style={{ textDecoration: "none" }}>
-                      <span className="solana-stamp">
-                        <span>◆</span>
-                        <span>Verified on Solana ({rec.stamp.cluster})</span>
-                      </span>
-                    </Link>
-                  ) : (
-                    <span className="pill">Unstamped draft</span>
-                  )}
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                    {walletAddr && (
+                      <button
+                        type="button"
+                        className={`btn btn-sm${isFollowed ? " btn-navy" : ""}`}
+                        onClick={() => toggleFollow(rec.id)}
+                      >
+                        {isFollowed ? "★ Following" : "☆ Follow"}
+                      </button>
+                    )}
+
+                    {rec.stamp ? (
+                      <Link href={`/verify?id=${encodeURIComponent(rec.id)}`} style={{ textDecoration: "none" }}>
+                        <span className="solana-stamp">
+                          <span>◆</span>
+                          <span>Verified on Solana ({rec.stamp.cluster})</span>
+                        </span>
+                      </Link>
+                    ) : (
+                      <span className="pill">Unstamped draft</span>
+                    )}
+                  </div>
                 </div>
 
                 {/* Title & levels */}
                 {p.kind === "token" ? (
                   <div style={{ marginTop: 16 }}>
                     <h2 style={{ margin: "0 0 6px", fontSize: "1.45rem", letterSpacing: "-0.02em" }}>
-                      {p.tokenName} ({p.symbol.toUpperCase()}){" "}
+                      <Link href={`/scorecard/${encodeURIComponent(rec.id)}`} style={{ color: "var(--navy)" }}>
+                        {p.tokenName} ({p.symbol.toUpperCase()})
+                      </Link>{" "}
                       <span className="muted" style={{ fontWeight: 500, fontSize: "1rem" }}>
                         · {p.direction} thesis · {p.horizonDays}d horizon
                       </span>
@@ -269,7 +497,9 @@ export function ScorecardClient({
                 ) : (
                   <div style={{ marginTop: 16 }}>
                     <h2 style={{ margin: "0 0 6px", fontSize: "1.45rem", letterSpacing: "-0.02em" }}>
-                      {p.sector} sector {p.expectedDirection === "gain" ? "market-share expansion" : "market-share contraction"}{" "}
+                      <Link href={`/scorecard/${encodeURIComponent(rec.id)}`} style={{ color: "var(--navy)" }}>
+                        {p.sector} sector {p.expectedDirection === "gain" ? "market-share expansion" : "market-share contraction"}
+                      </Link>{" "}
                       <span className="muted" style={{ fontWeight: 500, fontSize: "1rem" }}>
                         · {p.horizonDays}d horizon
                       </span>
@@ -310,7 +540,7 @@ export function ScorecardClient({
                   </div>
                 )}
 
-                {/* Grading rationale + proof links + click-to-source */}
+                {/* Grading rationale + proof links + Blink + click-to-source */}
                 <div
                   style={{
                     marginTop: 16,
@@ -342,8 +572,14 @@ export function ScorecardClient({
                     </div>
 
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      <Link href={`/scorecard/${encodeURIComponent(rec.id)}`} className="btn btn-sm">
+                        Call Detail &amp; Card →
+                      </Link>
+                      <button type="button" className="btn btn-sm" onClick={() => copyBlinkUrl(rec.id)}>
+                        {copiedId === rec.id ? "✓ Blink Copied" : "Copy Blink URL"}
+                      </button>
                       <Link href={`/verify?id=${encodeURIComponent(rec.id)}`} className="btn btn-sm">
-                        Verify hash &amp; Memo →
+                        Verify Memo
                       </Link>
                       {rec.stamp && (
                         <a
@@ -352,7 +588,7 @@ export function ScorecardClient({
                           rel="noreferrer"
                           className="btn btn-sm btn-primary"
                         >
-                          Solana Explorer ↗
+                          Explorer ↗
                         </a>
                       )}
                     </div>

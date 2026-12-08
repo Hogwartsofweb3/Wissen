@@ -277,23 +277,23 @@ Check items off as they ship. Nothing is cut (see decisions log). Deadline: **15
 - [x] Protocol comparison (top 3 in the winning sector, `/issue`) [10]
 
 ### Product polish
-- [x] Web UI: issue page, scorecard, spotlights, gainers, news, verify, approval [11]
+- [x] Web UI: issue page, scorecard, call detail (`/scorecard/[id]`), spotlights, gainers, news, share, verify, approval [11]
 - [x] Live rotation ticker in header (`RotationTicker`) [11]
-- [ ] Share cards, weekly digest and X thread export [12]
-- [ ] Demo mode and one-command setup [12]
+- [x] Share cards (`/api/card`), weekly digest and X thread export (`/share`) [12]
+- [ ] Demo mode and one-command setup + serverless `/tmp` cache for live Vercel deploy [12]
 - [ ] README screenshots or GIFs, "How CoinGecko API is used", "How Solana is used" [12]
-- [ ] CoinGecko attribution on every data view
-- [ ] Deployed live app link
+- [x] CoinGecko attribution on every data view
+- [ ] Deployed live app link (env vars + mainnet prep around 13–14 Dec)
 
 ### Stretch
-- [ ] Solana Actions / Blinks for scored calls
-- [ ] Wallet-connected personal scorecard
-- [ ] Optional mainnet stamping
+- [x] Solana Actions / Blinks for scored calls (`/actions.json`, `/api/actions/call/[id]`)
+- [x] Wallet-connected personal scorecard (`/scorecard` + `/api/wallet/follows`)
+- [ ] Optional mainnet stamping (ready via `SOLANA_CLUSTER=mainnet-beta` flip around 13–14 Dec)
 
 ### Submission
 - [ ] Demo video, up to 3 minutes, public link
 - [ ] Progress posts on X tagging @coingecko_api and @superteam
-- [ ] Submission form filled (draft answers in `docs/submission.md`)
+- [ ] Submission form filled (draft answers ready in `docs/submission.md`)
 - [ ] Final secret and data check before the last push
 - [ ] Purge all CoinGecko data after winners are announced (22 Dec)
 
