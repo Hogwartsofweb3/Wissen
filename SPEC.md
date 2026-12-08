@@ -257,7 +257,7 @@ Check items off as they ship. Nothing is cut (see decisions log). Deadline: **15
 - [x] Rotation Delta (sector share today vs 7 days ago) [4]
 - [x] Concentration check (with and without the largest token) [4]
 - [x] Scale check / sector index (equal-weight and median 7d return, breadth) [4]
-- [ ] Config thresholds shown on the page [4]
+- [x] Config thresholds shown on the page (`/issue` and `/gainers`) [4]
 - [x] Forecast record, canonical JSON and SHA-256 hash [5]
 - [x] Memo transaction on devnet, dedicated wallet (live devnet stamps verified on-chain 8 Dec) [5]
 - [x] Verify page (paste hash, see match against transaction) [5]
@@ -270,15 +270,15 @@ Check items off as they ship. Nothing is cut (see decisions log). Deadline: **15
 - [x] AI writing layer and style profile (Claude Messages API + deterministic fallback) [8]
 - [x] Number-check script (rejects drafts with unverified figures or "buy" phrasing) [8]
 - [x] Human approval screen (`/approval`) [8]
-- [ ] Weekly note [9]
-- [ ] Weekly thesis (bull, bear, invalidation, risk flags) [9]
-- [ ] Two daily altcoin spotlights [9]
-- [ ] News stories (headline trigger plus price, liquidity, insights) [10]
-- [ ] Protocol comparison (top 3 in the winning sector) [10]
+- [x] Weekly note (`/issue` + `/approval`, `npm run draft:weekly`) [9]
+- [x] Weekly thesis (bull, bear, invalidation, risk flags; stamped on devnet) [9]
+- [x] Two daily altcoin spotlights (`/spotlights`, liquidity + holder + authority checks) [9]
+- [x] News stories (`/news`, headline triggers + live price, liquidity, `/insights`) [10]
+- [x] Protocol comparison (top 3 in the winning sector, `/issue`) [10]
 
 ### Product polish
-- [ ] Web UI: issue page, scorecard, call detail, verify, approval [11]
-- [ ] Live rotation ticker in header [11]
+- [x] Web UI: issue page, scorecard, spotlights, gainers, news, verify, approval [11]
+- [x] Live rotation ticker in header (`RotationTicker`) [11]
 - [ ] Share cards, weekly digest and X thread export [12]
 - [ ] Demo mode and one-command setup [12]
 - [ ] README screenshots or GIFs, "How CoinGecko API is used", "How Solana is used" [12]
@@ -300,6 +300,6 @@ Check items off as they ship. Nothing is cut (see decisions log). Deadline: **15
 ### Open decisions (answer in chat)
 - [ ] Liquidity thresholds (proposed: $250k liquidity, 14 days pool age, $25k daily volume)
 - [ ] Sector priority order (proposed: DePIN, AI, Payments, RWA, DeFi, Memecoins)
-- [x] AI model and key for the writing layer: **Claude** (`ANTHROPIC_API_KEY` in `.env`, default `claude-sonnet-4-5-20250929`; writing sample still optional to refine voice)
+- [x] AI model and key for the writing layer: **Claude** (`ANTHROPIC_API_KEY` in `.env`, default `claude-sonnet-4-5-20250929`; saved to wire live key & optional writing sample later)
 - [x] Dedicated devnet wallet (generated locally at `devnet-keypair.json`, gitignored; pubkey `3qgHuSzEu4S1btarM82uvfvm1X6VeTtwJ5EHxT4Qr1Sn`)
 - [ ] Hosting for the live app (Vercel proposed)

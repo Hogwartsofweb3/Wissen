@@ -5,10 +5,13 @@ import { usePathname } from "next/navigation";
 
 const NAV_ITEMS = [
   { href: "/", label: "Overview" },
+  { href: "/issue", label: "Weekly Issue" },
   { href: "/scorecard", label: "Scorecard" },
-  { href: "/gainers", label: "Gainers & Losers" },
+  { href: "/spotlights", label: "Spotlights" },
+  { href: "/gainers", label: "Gainers" },
+  { href: "/news", label: "News" },
   { href: "/approval", label: "Approval" },
-  { href: "/verify", label: "Verify Stamp" },
+  { href: "/verify", label: "Verify" },
 ];
 
 export function SiteHeader() {
@@ -31,8 +34,6 @@ export function SiteHeader() {
             );
           })}
         </nav>
-
-        <span className="pill pill-blue">Solana · Graded Research</span>
       </div>
     </header>
   );

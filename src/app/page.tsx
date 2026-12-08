@@ -1,11 +1,17 @@
 import Link from "next/link";
 import { listForecasts, summarizeScorecard } from "@/lib/forecasts/store";
+import { readShortReport } from "@/lib/reports/cache";
+import type { RotationResult } from "@/lib/rotation/build";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const forecasts = await listForecasts();
+  const [forecasts, rotation] = await Promise.all([
+    listForecasts(),
+    readShortReport<RotationResult>("rotation-latest"),
+  ]);
   const summary = summarizeScorecard(forecasts);
+  const leaderRow = rotation?.report.sectors.find((s) => s.sector === rotation.report.leader) ?? null;
 
   return (
     <>
@@ -23,13 +29,16 @@ export default async function Home() {
           <Link href="/scorecard" className="btn btn-primary">
             Open Scorecard ({summary.total}) →
           </Link>
+          <Link href="/issue" className="btn btn-navy">
+            Read Weekly Issue
+          </Link>
           <Link href="/verify" className="btn">
             Verify a Solana Stamp
           </Link>
         </div>
       </section>
 
-      <section className="bento-4" aria-label="Live track record">
+      <section className="bento-4" aria-label="Live track record and rotation leader">
         <div className="card card-navy">
           <div className="stat-label" style={{ color: "#9eb8ee" }}>
             Public Track Record
@@ -42,6 +51,18 @@ export default async function Home() {
           </p>
         </div>
 
+        <div className="card card-tint">
+          <div className="stat-label">Weekly Rotation Leader</div>
+          <div className="stat-value tabular">
+            {leaderRow ? `${leaderRow.sector} ${leaderRow.deltaPp >= 0 ? "+" : ""}${leaderRow.deltaPp.toFixed(2)}pp` : "Run rotation"}
+          </div>
+          <p className="muted" style={{ margin: "6px 0 0", fontSize: "0.82rem" }}>
+            {leaderRow
+              ? `${leaderRow.tokenCount} tokens · ${leaderRow.shareNowPct.toFixed(1)}% tracked share`
+              : "7d market-share Rotation Delta"}
+          </p>
+        </div>
+
         <div className="card">
           <div className="stat-label">On-Chain Stamps</div>
           <div className="stat-value tabular">{summary.stamped}</div>
@@ -50,54 +71,54 @@ export default async function Home() {
           </p>
         </div>
 
-        <div className="card card-tint">
+        <div className="card">
           <div className="stat-label">Data Integrity</div>
           <div className="stat-value" style={{ fontSize: "1.35rem", marginTop: 10 }}>
             Code computes.
           </div>
           <p className="muted" style={{ margin: "6px 0 0", fontSize: "0.82rem" }}>
-            AI writes prose only; every number links to CoinGecko
-          </p>
-        </div>
-
-        <div className="card">
-          <div className="stat-label">Lead Module</div>
-          <div className="stat-value" style={{ fontSize: "1.35rem", marginTop: 10 }}>
-            Rotation Delta
-          </div>
-          <p className="muted" style={{ margin: "6px 0 0", fontSize: "0.82rem" }}>
-            Week-on-week sector share with concentration &amp; scale checks
+            AI writes prose only; Number-Check + human approval gate
           </p>
         </div>
       </section>
 
       <section className="grid">
         <div className="card card-lift">
-          <h3 style={{ margin: "0 0 8px" }}>Narrative Rotation Tracker</h3>
-          <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
-            Filters 3,000+ Solana ecosystem tokens down by onchain Solana liquidity, volume, and pool age, then measures
-            week-on-week sector share shifts with and without the largest token.
-          </p>
-        </div>
-        <div className="card card-lift">
-          <h3 style={{ margin: "0 0 8px" }}>Scorecard (Expectation vs Reality)</h3>
+          <h3 style={{ margin: "0 0 8px" }}>Weekly Issue &amp; Rotation</h3>
           <p className="muted" style={{ margin: "0 0 14px", lineHeight: 1.55 }}>
-            Every call is scored automatically against fresh CoinGecko data as Hit, Miss, or Open—using clear labels,
-            icons, and blue/navy contrast.
+            Interactive 7-day Rotation Delta chart with Ex-Largest concentration check, equal-weight scale check, and
+            top-3 protocol comparison.
           </p>
-          <Link href="/scorecard" className="btn btn-sm">
-            View Scorecard →
+          <Link href="/issue" className="btn btn-sm">
+            Open Weekly Issue →
           </Link>
         </div>
+
         <div className="card card-lift">
-          <h3 style={{ margin: "0 0 8px" }}>Verified on Solana</h3>
+          <h3 style={{ margin: "0 0 8px" }}>Daily Altcoin Spotlights</h3>
           <p className="muted" style={{ margin: "0 0 14px", lineHeight: 1.55 }}>
-            Paste any forecast payload or hash to recompute its canonical SHA-256 and check it live against the Solana
-            Memo transaction.
+            Two Solana altcoins per day from the leading sectors, with Solana DEX liquidity, top-10 holder concentration,
+            and authority checks.
           </p>
-          <Link href="/verify" className="btn btn-sm">
-            Open Verify →
+          <Link href="/spotlights" className="btn btn-sm">
+            View Spotlights →
           </Link>
+        </div>
+
+        <div className="card card-lift">
+          <h3 style={{ margin: "0 0 8px" }}>Filtered Gainers &amp; News</h3>
+          <p className="muted" style={{ margin: "0 0 14px", lineHeight: 1.55 }}>
+            Top 10 weekly movers stripped of illiquid junk, plus CoinGecko headline triggers wrapped in live liquidity
+            and AI insights.
+          </p>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <Link href="/gainers" className="btn btn-sm">
+              Gainers →
+            </Link>
+            <Link href="/news" className="btn btn-sm">
+              News Stories →
+            </Link>
+          </div>
         </div>
       </section>
     </>

@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { RotationTicker } from "@/components/RotationTicker";
 import { SiteHeader } from "@/components/SiteHeader";
+import { readShortReport } from "@/lib/reports/cache";
+import type { RotationResult } from "@/lib/rotation/build";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", weight: ["400", "500", "600", "700", "800"] });
@@ -11,10 +14,16 @@ export const metadata: Metadata = {
     "Weekly Solana sector rotation, forecasts stamped on Solana and scored against later data. Research, not financial advice.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const rotation = await readShortReport<RotationResult>("rotation-latest");
+
   return (
     <html lang="en">
       <body className={inter.variable}>
+        <RotationTicker
+          sectors={rotation?.report.sectors ?? []}
+          generatedAt={rotation?.generatedAt ?? null}
+        />
         <SiteHeader />
         <main className="wrap">{children}</main>
         <div className="wrap">

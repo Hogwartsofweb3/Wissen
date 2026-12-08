@@ -27,6 +27,7 @@ npm run dev                 # http://localhost:3000
 | `npm run build` / `npm start` | Production build and server |
 | `npm run ping` | Calls CoinGecko `/ping` with your key |
 | `npm run rotation` | Builds the live sector rotation report (a few minutes, a few hundred API calls) |
+| `npm run issue:build` | Builds the full weekly package (Rotation, Top-3 Protocol Comparison, 2 Daily Spotlights, News Stories) |
 | `npm run gainers` | Builds the filtered Top 10 weekly Solana gainers & losers |
 | `npm run draft:weekly` | Drafts the weekly note via Claude (or fallback) and runs the hard Number-Check gate |
 | `npm run wallet:init` | Creates a dedicated local devnet keypair (`devnet-keypair.json`, gitignored) |

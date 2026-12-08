@@ -17,7 +17,8 @@
     "wallet:airdrop": "tsx --env-file=.env scripts/wallet.ts airdrop",
     "forecast": "tsx --env-file=.env scripts/forecast.ts",
     "gainers": "tsx --env-file=.env scripts/gainers.ts",
-    "draft:weekly": "tsx --env-file=.env scripts/draft_note.ts"
+    "draft:weekly": "tsx --env-file=.env scripts/draft_note.ts",
+    "issue:build": "tsx --env-file=.env scripts/build_issue.ts"
   },
   "dependencies": {
     "@solana/web3.js": "^3.2.1",

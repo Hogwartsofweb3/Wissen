@@ -125,6 +125,22 @@ export type OnchainTokenInfoAttrs = {
 export const onchainTokenInfo = (address: string) =>
   cgGet<{ data: { attributes: OnchainTokenInfoAttrs } }>(`/onchain/networks/solana/tokens/${address}/info`);
 
+export type TopHolderEntry = {
+  rank?: number;
+  address?: string;
+  label?: string | null;
+  amount?: string;
+  percentage?: string | number;
+};
+
+export type OnchainTopHoldersAttrs = {
+  last_updated_at?: string | null;
+  holders?: TopHolderEntry[];
+};
+
+export const onchainTokenTopHolders = (address: string) =>
+  cgGet<{ data: { attributes: OnchainTopHoldersAttrs } }>(`/onchain/networks/solana/tokens/${address}/top_holders`);
+
 export type TopGainerLoserRow = {
   id: string;
   symbol: string;
