@@ -1,0 +1,30 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.keypair.json
+*-keypair.json
+id.json
+
+# CoinGecko cache and data (policy: never commit CoinGecko data)
+.cache/
+cache/
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Build output and deps
+node_modules/
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+
+# Misc
+.DS_Store
+*.log
+
+# Portable git (local tooling only)
+mingit/
