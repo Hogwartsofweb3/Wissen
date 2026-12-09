@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { GainerCandidate, GainersLosersReport } from "@/lib/gainers/compute";
 import type { SourceSummary } from "@/lib/coingecko/sources";
+import { CardShareBar } from "./CardShareBar";
 import { SourceDrilldown } from "./SourceBadge";
 
 const fmtUsd = (n: number) =>
@@ -35,8 +36,15 @@ function LeaderboardTable({
   rows: GainerCandidate[];
   sources: { endpoint: string; fetchedAt: string }[];
 }) {
+  const tableRef = useRef<HTMLElement>(null);
+  const top = rows[0];
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const shareText = top
+    ? `Wissen ${title}: #1 is $${top.symbol.toUpperCase()} (${top.change7dPct >= 0 ? "+" : ""}${top.change7dPct.toFixed(1)}% 7d, ${fmtUsd(top.solanaLiquidityUsd)} Solana liquidity). Filtered leaderboard card attached. Data by CoinGecko API @coingecko_api @superteam`
+    : `Wissen ${title}. Filtered Solana leaderboard card attached. Data by CoinGecko API.`;
+
   return (
-    <section className="card" style={{ display: "grid", gap: 14 }}>
+    <section ref={tableRef} className="card" style={{ display: "grid", gap: 14 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 10 }}>
         <div>
           <h2 style={{ margin: "0 0 4px", fontSize: "1.35rem", letterSpacing: "-0.02em" }}>{title}</h2>
@@ -126,7 +134,16 @@ function LeaderboardTable({
         ))}
       </div>
 
-      <SourceDrilldown label="Inspect CoinGecko endpoints behind this table" sources={sources} />
+      <CardShareBar
+        targetRef={tableRef}
+        filename={`wissen-${slug}.png`}
+        shareText={shareText}
+        backgroundColor="#ffffff"
+      />
+
+      <div data-share-ignore="true">
+        <SourceDrilldown label="Inspect CoinGecko endpoints behind this table" sources={sources} />
+      </div>
     </section>
   );
 }

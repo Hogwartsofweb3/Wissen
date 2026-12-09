@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { SectorRotation } from "@/lib/rotation/compute";
 import type { SourceRef } from "@/lib/forecasts/schema";
+import { CardShareBar } from "./CardShareBar";
 import { SourceDrilldown } from "./SourceBadge";
 
 const fmtUsd = (n: number) =>
@@ -26,18 +27,21 @@ export function RotationChart({
   sources: SourceRef[];
 }) {
   const [mode, setMode] = useState<"overall" | "exLargest">("overall");
+  const chartRef = useRef<HTMLElement>(null);
 
   const values = sectors.map((s) => (mode === "overall" ? s.deltaPp : (s.deltaExLargestPp ?? 0)));
   const maxAbs = Math.max(0.5, ...values.map((v) => Math.abs(v)));
+  const leaderRow = sectors.find((s) => s.sector === leader);
+  const shareText = `Wissen Solana 7-Day Market Share Data: ${leader ?? "Leading sector"} leads this week (${leaderRow ? fmtPp(leaderRow.deltaPp) : ""}) across ${tokenCount} liquid Solana coins (${fmtUsd(trackedMcapNowUsd)} tracked). Full chart card attached. Data by CoinGecko API @coingecko_api @superteam`;
 
   return (
-    <section className="card" style={{ display: "grid", gap: 20 }}>
+    <section ref={chartRef} className="card" style={{ display: "grid", gap: 20 }}>
       {/* Header + Concentration Check toggle */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 14 }}>
         <div>
-          <span className="pill pill-blue">Lead Module · Narrative Rotation Tracker</span>
+          <span className="pill pill-blue">Lead Module · Solana Sector Rotation</span>
           <h2 style={{ margin: "10px 0 4px", fontSize: "clamp(1.35rem, 4vw, 1.65rem)", letterSpacing: "-0.03em" }}>
-            7-Day Market-Share Rotation Delta
+            7-Day Market-Share Rotation Data
           </h2>
           <p className="muted tabular" style={{ margin: 0, fontSize: "0.88rem" }}>
             {tokenCount} qualified Solana tokens · Tracked cap {fmtUsd(trackedMcapNowUsd)} (was {fmtUsd(trackedMcap7dUsd)}) ·
@@ -45,13 +49,13 @@ export function RotationChart({
           </p>
         </div>
 
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div data-share-ignore="true" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button
             type="button"
             className={`btn btn-sm${mode === "overall" ? " btn-navy" : ""}`}
             onClick={() => setMode("overall")}
           >
-            Overall Delta
+            Overall Data
           </button>
           <button
             type="button"
@@ -241,11 +245,20 @@ export function RotationChart({
         ))}
       </div>
 
-      <SourceDrilldown
-        label="Inspect CoinGecko endpoints behind every Rotation Delta number"
-        sources={sources}
-        note="Rule: one primary sector per token (priority order from config.ts). Baseline is fetched on demand from /coins/{id}/market_chart."
+      <CardShareBar
+        targetRef={chartRef}
+        filename="wissen-solana-7d-market-share-data.png"
+        shareText={shareText}
+        backgroundColor="#ffffff"
       />
+
+      <div data-share-ignore="true">
+        <SourceDrilldown
+          label="Inspect CoinGecko endpoints behind this 7-day market share data"
+          sources={sources}
+          note="Rule: one primary sector per token (priority order from config.ts). Baseline is fetched on demand from /coins/{id}/market_chart."
+        />
+      </div>
     </section>
   );
 }

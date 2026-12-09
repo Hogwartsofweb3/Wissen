@@ -127,27 +127,31 @@ export async function buildUniverse(
   say("Checking pool age...");
   const tokens: UniverseToken[] = [];
   await mapPool(passed, 4, async (c) => {
-    const r = await onchainTokenPools(c.address);
-    sources.add(r.source);
-    const age = poolAgeDays(
-      r.data.data.map((p) => ({ createdAt: p.attributes.pool_created_at, reserveUsd: num(p.attributes.reserve_in_usd) })),
-      now,
-      th,
-    );
-    const reason = poolAgeReason(age, th);
-    if (reason) { drop(reason); return; }
-    const oc = onchain.get(c.address)!;
-    tokens.push({
-      id: c.row.id,
-      symbol: c.row.symbol,
-      name: c.row.name,
-      address: c.address,
-      sector: c.sector,
-      marketCapUsd: c.row.market_cap,
-      solanaLiquidityUsd: oc.liquidityUsd,
-      solanaVolume24hUsd: oc.volume24hUsd,
-      poolAgeDays: age!,
-    });
+    try {
+      const r = await onchainTokenPools(c.address);
+      sources.add(r.source);
+      const age = poolAgeDays(
+        r.data.data.map((p) => ({ createdAt: p.attributes.pool_created_at, reserveUsd: num(p.attributes.reserve_in_usd) })),
+        now,
+        th,
+      );
+      const reason = poolAgeReason(age, th);
+      if (reason) { drop(reason); return; }
+      const oc = onchain.get(c.address)!;
+      tokens.push({
+        id: c.row.id,
+        symbol: c.row.symbol,
+        name: c.row.name,
+        address: c.address,
+        sector: c.sector,
+        marketCapUsd: c.row.market_cap,
+        solanaLiquidityUsd: oc.liquidityUsd,
+        solanaVolume24hUsd: oc.volume24hUsd,
+        poolAgeDays: age!,
+      });
+    } catch {
+      drop("no_onchain_data");
+    }
   });
   tokens.sort((a, b) => b.marketCapUsd - a.marketCapUsd);
   say(`  ${tokens.length} tokens in the final universe`);

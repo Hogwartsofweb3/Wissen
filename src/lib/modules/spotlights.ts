@@ -69,6 +69,8 @@ function cleanDescription(raw: string | null | undefined, name: string, symbol: 
   if (raw) {
     const plain = raw
       .replace(/<[^>]+>/g, " ")
+      .replace(/#+/g, " ")
+      .replace(/[*_`]/g, "")
       .replace(/—/g, " - ")
       .replace(/\s+/g, " ")
       .trim();

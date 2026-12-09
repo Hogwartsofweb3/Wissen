@@ -63,9 +63,9 @@ export async function cgGet<T>(endpoint: string, opts: GetOptions = {}): Promise
   for (;;) {
     await throttle();
     const res = await fetch(full, { headers: { "x-cg-pro-api-key": apiKey(), accept: "application/json" } });
-    if (res.status === 429 || res.status >= 500) {
+    if (res.status === 408 || res.status === 429 || res.status >= 500) {
       if (attempt++ < COINGECKO.maxRetries) {
-        const retryAfter = Number(res.headers.get("retry-after")) || 2 ** attempt;
+        const retryAfter = Number(res.headers.get("retry-after")) || Math.min(4, 2 ** attempt);
         await new Promise((r) => setTimeout(r, retryAfter * 1000));
         continue;
       }

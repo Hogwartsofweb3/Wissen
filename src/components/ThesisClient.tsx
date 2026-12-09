@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ForecastRecord } from "@/lib/forecasts/schema";
 import type { CatalogAsset, InvestmentThesisReport } from "@/lib/thesis/build";
 import type { PillarStatus } from "@/lib/thesis/evaluate";
-import { CoinGeckoLogo, SolanaLogo, WhatsAppLogo, XLogo } from "./BrandLogos";
+import { CoinGeckoLogo, SolanaLogo } from "./BrandLogos";
+import { CardShareBar } from "./CardShareBar";
 import { SourceDrilldown } from "./SourceBadge";
 
 const fmtUsd = (n: number | null) => {
@@ -60,6 +61,7 @@ export function ThesisClient({
   const [slideIdx, setSlideIdx] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const deckRef = useRef<HTMLDivElement>(null);
 
   async function loadThesis(id: string) {
     const clean = id.trim().toLowerCase();
@@ -127,6 +129,7 @@ export function ThesisClient({
           {/* 6-SLIDE MULTI-PAGE INVESTMENT THESIS DECK (01/06 .. 06/06) */}
           <section style={{ display: "grid", gap: 14 }} aria-label="6-slide investment thesis deck">
             <div
+              ref={deckRef}
               style={{
                 borderRadius: 22,
                 border: "2.25px solid var(--navy)",
@@ -356,31 +359,16 @@ export function ThesisClient({
                       </div>
                     </div>
 
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
-                      <a
-                        href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn btn-primary btn-sm"
-                      >
-                        <XLogo size={13} />
-                        <span>Share Thesis on X</span>
-                      </a>
-                      <a
-                        href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn btn-sm"
-                      >
-                        <WhatsAppLogo size={14} />
-                        <span>Share on WhatsApp</span>
-                      </a>
+                    <div data-share-ignore="true" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
                       {isMainPick && featuredForecast && (
-                        <Link href={`/verify?id=${encodeURIComponent(featuredForecast.id)}`} className="btn btn-sm">
+                        <Link href={`/verify?id=${encodeURIComponent(featuredForecast.id)}`} className="btn btn-primary btn-sm">
                           <SolanaLogo size={13} />
                           <span>Verify Mainnet Proof</span>
                         </Link>
                       )}
+                      <Link href="/scorecard" className="btn btn-sm" style={{ background: "rgba(255,255,255,0.12)", color: "#ffffff", borderColor: "rgba(255,255,255,0.35)" }}>
+                        Track on Scorecard →
+                      </Link>
                     </div>
                     <div style={{ fontSize: "0.76rem", color: "#9eb8ee" }}>{report.evaluation.disclaimer}</div>
                   </div>
@@ -407,6 +395,22 @@ export function ThesisClient({
                   0{slideIdx + 1} / 0{totalSlides}
                 </strong>
               </div>
+            </div>
+
+            {/* Slide Share & Download Bar (exports whichever slide 01..06 is currently visible!) */}
+            <div className="card card-tint" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, padding: "14px 18px" }}>
+              <div>
+                <div className="stat-label">Export Current Slide (0{slideIdx + 1} / 0{totalSlides})</div>
+                <span className="muted" style={{ fontSize: "0.82rem" }}>
+                  Download this slide as a PNG or copy &amp; share the image card straight to X.
+                </span>
+              </div>
+              <CardShareBar
+                targetRef={deckRef}
+                filename={`wissen-thesis-${report.asset.symbol.toLowerCase()}-slide-0${slideIdx + 1}.png`}
+                shareText={`${shareText} (Slide 0${slideIdx + 1}/0${totalSlides} attached)`}
+                backgroundColor="#0B1F4B"
+              />
             </div>
 
             {/* Slide Navigation Controls */}

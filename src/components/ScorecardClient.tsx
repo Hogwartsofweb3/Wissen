@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ForecastRecord, ForecastStatus } from "@/lib/forecasts/schema";
 import type { ScorecardSummary } from "@/lib/forecasts/store";
 import { SolanaLogo } from "./BrandLogos";
+import { CardShareBar } from "./CardShareBar";
 import { SourceDrilldown } from "./SourceBadge";
 
 type SolanaProvider = {
@@ -122,6 +123,281 @@ function ThesisRangeBar({
         />
       </div>
     </div>
+  );
+}
+
+function ForecastCard({
+  rec,
+  activeScore,
+  walletAddr,
+  isFollowed,
+  toggleFollow,
+  copiedId,
+  setCopiedId,
+  copyBlinkUrl,
+}: {
+  rec: ForecastRecord;
+  activeScore: ForecastRecord["score"] | undefined;
+  walletAddr: string | null;
+  isFollowed: boolean;
+  toggleFollow: (id: string) => void;
+  copiedId: string | null;
+  setCopiedId: React.Dispatch<React.SetStateAction<string | null>>;
+  copyBlinkUrl: (id: string) => Promise<void>;
+}) {
+  const cardRef = useRef<HTMLElement>(null);
+  const st = activeScore?.status ?? "Open";
+  const p = rec.payload;
+  const shareText =
+    p.kind === "token"
+      ? `Wissen Scorecard (Locked on Solana Mainnet): $${p.symbol.toUpperCase()} (${p.tokenName}) | Target ${fmtUsd(p.targetPriceUsd)} | Wrong if below ${fmtUsd(p.invalidationPriceUsd)} | Status: ${st}. Full Expectation vs Reality card attached. Data by CoinGecko API @coingecko_api @superteam`
+      : `Wissen Scorecard (Locked on Solana Mainnet): ${p.sector} sector call (${fmtPp(p.targetDeltaPp)} in ${p.horizonDays}d) | Status: ${st}. Full Expectation vs Reality card attached. Data by CoinGecko API @coingecko_api @superteam`;
+
+  return (
+    <article ref={cardRef} className="card card-lift" style={{ display: "grid", gap: 14 }}>
+      {/* Calm Header row */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 10,
+          flexWrap: "wrap",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <StatusPill status={st} />
+          <span className="pill">{p.sector}</span>
+          <span className="pill pill-blue">{p.kind === "token" ? "Coin Call" : "Sector Call"}</span>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          {walletAddr && (
+            <button
+              type="button"
+              data-share-ignore="true"
+              className={`btn btn-sm${isFollowed ? " btn-navy" : ""}`}
+              onClick={() => toggleFollow(rec.id)}
+            >
+              {isFollowed ? "★ Following" : "☆ Follow"}
+            </button>
+          )}
+
+          {rec.stamp ? (
+            <Link href={`/verify?id=${encodeURIComponent(rec.id)}`} style={{ textDecoration: "none" }}>
+              <span className="solana-stamp">
+                <SolanaLogo size={13} />
+                <span>{rec.stamp.cluster === "mainnet-beta" ? "Solana Mainnet" : "Solana Devnet"}</span>
+              </span>
+            </Link>
+          ) : (
+            <span className="pill">Unstamped draft</span>
+          )}
+        </div>
+      </div>
+
+      {/* Title & Expectation vs Reality */}
+      {p.kind === "token" ? (
+        <div style={{ display: "grid", gap: 14 }}>
+          <h2 style={{ margin: 0, fontSize: "1.4rem", letterSpacing: "-0.02em" }}>
+            <Link href={`/scorecard/${encodeURIComponent(rec.id)}`} style={{ color: "var(--navy)" }}>
+              {p.tokenName} ({p.symbol.toUpperCase()})
+            </Link>{" "}
+            <span className="muted" style={{ fontWeight: 500, fontSize: "0.96rem" }}>
+              · {p.horizonDays}-day window
+            </span>
+          </h2>
+
+          <div className="grid-2" style={{ margin: 0 }}>
+            <div className="code-box" style={{ fontFamily: "inherit", display: "grid", gap: 6 }}>
+              <div className="stat-label">Expectation (Locked on Solana)</div>
+              <div className="tabular" style={{ fontSize: "1.02rem", fontWeight: 800, color: "var(--navy)" }}>
+                Reach {fmtUsd(p.targetPriceUsd)} within {p.horizonDays} days
+              </div>
+              <div className="muted tabular" style={{ fontSize: "0.82rem" }}>
+                Start: {fmtUsd(p.entryPriceUsd)} · Wrong if below {fmtUsd(p.invalidationPriceUsd)}
+              </div>
+            </div>
+
+            <div
+              className="code-box"
+              style={{
+                fontFamily: "inherit",
+                display: "grid",
+                gap: 6,
+                background: "var(--blue-tint)",
+                borderColor: "var(--blue)",
+              }}
+            >
+              <div className="stat-label" style={{ color: "var(--blue)" }}>
+                Reality (Live CoinGecko Price)
+              </div>
+              <div className="tabular" style={{ fontSize: "1.02rem", fontWeight: 800, color: "var(--navy)" }}>
+                {activeScore?.currentPriceUsd ? fmtUsd(activeScore.currentPriceUsd) : "Pending"}{" "}
+                {activeScore?.returnPct !== undefined && (
+                  <span style={{ color: "var(--blue)" }}>({fmtPct(activeScore.returnPct)})</span>
+                )}
+              </div>
+              <div className="muted" style={{ fontSize: "0.82rem" }}>
+                Verdict: <strong style={{ color: "var(--navy)" }}>{st}</strong>
+                {activeScore ? ` · Checked ${new Date(activeScore.scoredAt).toISOString().slice(0, 10)}` : ""}
+              </div>
+            </div>
+          </div>
+
+          <ThesisRangeBar
+            entry={p.entryPriceUsd}
+            target={p.targetPriceUsd}
+            invalidation={p.invalidationPriceUsd}
+            current={activeScore?.currentPriceUsd}
+            direction={p.direction}
+          />
+        </div>
+      ) : (
+        <div style={{ display: "grid", gap: 14 }}>
+          <h2 style={{ margin: 0, fontSize: "1.4rem", letterSpacing: "-0.02em" }}>
+            <Link href={`/scorecard/${encodeURIComponent(rec.id)}`} style={{ color: "var(--navy)" }}>
+              {p.sector} sector {p.expectedDirection === "gain" ? "market-share gain" : "market-share drop"}
+            </Link>{" "}
+            <span className="muted" style={{ fontWeight: 500, fontSize: "0.96rem" }}>
+              · {p.horizonDays}-day window
+            </span>
+          </h2>
+
+          <div className="grid-2" style={{ margin: 0 }}>
+            <div className="code-box" style={{ fontFamily: "inherit", display: "grid", gap: 6 }}>
+              <div className="stat-label">Expectation (Locked on Solana)</div>
+              <div className="tabular" style={{ fontSize: "1.02rem", fontWeight: 800, color: "var(--navy)" }}>
+                {p.sector} gains {fmtPp(p.targetDeltaPp)} market share in {p.horizonDays} days
+              </div>
+              <div className="muted tabular" style={{ fontSize: "0.82rem" }}>
+                Starting share: {p.baselineSharePct.toFixed(2)}%
+              </div>
+            </div>
+
+            <div
+              className="code-box"
+              style={{
+                fontFamily: "inherit",
+                display: "grid",
+                gap: 6,
+                background: "var(--blue-tint)",
+                borderColor: "var(--blue)",
+              }}
+            >
+              <div className="stat-label" style={{ color: "var(--blue)" }}>
+                Reality (Live Grading)
+              </div>
+              <div className="tabular" style={{ fontSize: "1.02rem", fontWeight: 800, color: "var(--navy)" }}>
+                {activeScore?.actualDeltaPp !== undefined ? fmtPp(activeScore.actualDeltaPp) : "Tracking live (7d window)"}
+              </div>
+              <div className="muted" style={{ fontSize: "0.82rem" }}>
+                Verdict: <strong style={{ color: "var(--navy)" }}>{st}</strong> · Grades on {p.expiresAt.slice(0, 10)}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Share Card as PNG + Action Row */}
+      <CardShareBar
+        targetRef={cardRef}
+        filename={`wissen-scorecard-${rec.id}.png`}
+        shareText={shareText}
+        backgroundColor="#ffffff"
+      />
+
+      <div data-share-ignore="true" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <Link href={`/scorecard/${encodeURIComponent(rec.id)}`} className="btn btn-sm">
+          Open Call Detail →
+        </Link>
+        <Link href={`/verify?id=${encodeURIComponent(rec.id)}`} className="btn btn-sm">
+          Verify Memo
+        </Link>
+        {rec.stamp && (
+          <a href={rec.stamp.explorerUrl} target="_blank" rel="noreferrer" className="btn btn-sm">
+            Solana Explorer ↗
+          </a>
+        )}
+      </div>
+
+      {/* Collapsible Details Drawer */}
+      <details data-share-ignore="true" style={{ borderTop: "1px solid rgba(11, 31, 75, 0.14)", paddingTop: 10 }}>
+        <summary style={{ cursor: "pointer", fontWeight: 700, fontSize: "0.84rem", color: "var(--navy)" }}>
+          Read thesis notes, risk flags &amp; proof details
+        </summary>
+        <div style={{ display: "grid", gap: 12, marginTop: 12 }}>
+          {p.kind === "token" ? (
+            <>
+              <div className="grid" style={{ margin: 0 }}>
+                <div>
+                  <div className="stat-label">Bull Case</div>
+                  <p style={{ margin: "4px 0 0", lineHeight: 1.55, fontSize: "0.9rem" }}>{p.bullCase}</p>
+                </div>
+                <div>
+                  <div className="stat-label">Bear Case</div>
+                  <p style={{ margin: "4px 0 0", lineHeight: 1.55, fontSize: "0.9rem" }}>{p.bearCase}</p>
+                </div>
+              </div>
+              {p.riskFlags.length > 0 && (
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  {p.riskFlags.map((flag) => (
+                    <span key={flag} className="pill">
+                      {flag}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <p style={{ margin: 0, lineHeight: 1.55, fontSize: "0.9rem" }}>{p.rationale}</p>
+              <p className="muted" style={{ margin: 0, fontSize: "0.86rem" }}>
+                <strong>Invalidation:</strong> {p.invalidationNote}
+              </p>
+            </>
+          )}
+
+          {rec.score && (
+            <p style={{ margin: 0, fontSize: "0.86rem" }}>
+              <strong>Grading note:</strong> {rec.score.reason}
+            </p>
+          )}
+
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <span className="mono muted" style={{ fontSize: "0.75rem" }}>
+              ID: {rec.id} · SHA-256: {rec.hash.slice(0, 12)}...{rec.hash.slice(-6)}
+            </span>
+            <button
+              type="button"
+              className="source-trigger"
+              style={{ minHeight: 28, padding: "2px 8px", fontSize: "0.72rem" }}
+              onClick={async () => {
+                await navigator.clipboard.writeText(rec.hash);
+                setCopiedId(`hash-${rec.id}`);
+                setTimeout(() => setCopiedId((cur) => (cur === `hash-${rec.id}` ? null : cur)), 1600);
+              }}
+            >
+              {copiedId === `hash-${rec.id}` ? "✓ Hash copied" : "Copy SHA-256"}
+            </button>
+            <button
+              type="button"
+              className="source-trigger"
+              style={{ minHeight: 28, padding: "2px 8px", fontSize: "0.72rem" }}
+              onClick={() => copyBlinkUrl(rec.id)}
+            >
+              {copiedId === rec.id ? "✓ Blink copied" : "Copy Blink URL"}
+            </button>
+          </div>
+
+          <SourceDrilldown
+            label="Inspect CoinGecko data sources"
+            sources={[...p.sources, ...(rec.score?.sources ?? [])]}
+            note="Entry levels and grading checks are computed strictly in code from CoinGecko responses."
+          />
+        </div>
+      </details>
+    </article>
   );
 }
 
@@ -447,251 +723,19 @@ export function ScorecardClient({
         </div>
       ) : (
         <div style={{ display: "grid", gap: 20 }}>
-          {visible.map((rec) => {
-            const activeScore = liveScores[rec.id] ?? rec.score;
-            const st = activeScore?.status ?? "Open";
-            const p = rec.payload;
-            const isFollowed = followedSet.has(rec.id);
-
-            return (
-              <article key={rec.id} className="card card-lift" style={{ display: "grid", gap: 14 }}>
-                {/* Calm Header row */}
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: 10,
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                    <StatusPill status={st} />
-                    <span className="pill">{p.sector}</span>
-                    <span className="pill pill-blue">{p.kind === "token" ? "Coin Call" : "Sector Call"}</span>
-                  </div>
-
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                    {walletAddr && (
-                      <button
-                        type="button"
-                        className={`btn btn-sm${isFollowed ? " btn-navy" : ""}`}
-                        onClick={() => toggleFollow(rec.id)}
-                      >
-                        {isFollowed ? "★ Following" : "☆ Follow"}
-                      </button>
-                    )}
-
-                    {rec.stamp ? (
-                      <Link href={`/verify?id=${encodeURIComponent(rec.id)}`} style={{ textDecoration: "none" }}>
-                        <span className="solana-stamp">
-                          <SolanaLogo size={13} />
-                          <span>{rec.stamp.cluster === "mainnet-beta" ? "Solana Mainnet" : "Solana Devnet"}</span>
-                        </span>
-                      </Link>
-                    ) : (
-                      <span className="pill">Unstamped draft</span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Title & Expectation vs Reality */}
-                {p.kind === "token" ? (
-                  <div style={{ display: "grid", gap: 14 }}>
-                    <h2 style={{ margin: 0, fontSize: "1.4rem", letterSpacing: "-0.02em" }}>
-                      <Link href={`/scorecard/${encodeURIComponent(rec.id)}`} style={{ color: "var(--navy)" }}>
-                        {p.tokenName} ({p.symbol.toUpperCase()})
-                      </Link>{" "}
-                      <span className="muted" style={{ fontWeight: 500, fontSize: "0.96rem" }}>
-                        · {p.horizonDays}-day window
-                      </span>
-                    </h2>
-
-                    <div className="grid-2" style={{ margin: 0 }}>
-                      <div className="code-box" style={{ fontFamily: "inherit", display: "grid", gap: 6 }}>
-                        <div className="stat-label">Expectation (Locked on Solana)</div>
-                        <div className="tabular" style={{ fontSize: "1.02rem", fontWeight: 800, color: "var(--navy)" }}>
-                          Reach {fmtUsd(p.targetPriceUsd)} within {p.horizonDays} days
-                        </div>
-                        <div className="muted tabular" style={{ fontSize: "0.82rem" }}>
-                          Start: {fmtUsd(p.entryPriceUsd)} · Wrong if below {fmtUsd(p.invalidationPriceUsd)}
-                        </div>
-                      </div>
-
-                      <div
-                        className="code-box"
-                        style={{
-                          fontFamily: "inherit",
-                          display: "grid",
-                          gap: 6,
-                          background: "var(--blue-tint)",
-                          borderColor: "var(--blue)",
-                        }}
-                      >
-                        <div className="stat-label" style={{ color: "var(--blue)" }}>
-                          Reality (Live CoinGecko Price)
-                        </div>
-                        <div className="tabular" style={{ fontSize: "1.02rem", fontWeight: 800, color: "var(--navy)" }}>
-                          {activeScore?.currentPriceUsd ? fmtUsd(activeScore.currentPriceUsd) : "Pending"}{" "}
-                          {activeScore?.returnPct !== undefined && (
-                            <span style={{ color: "var(--blue)" }}>({fmtPct(activeScore.returnPct)})</span>
-                          )}
-                        </div>
-                        <div className="muted" style={{ fontSize: "0.82rem" }}>
-                          Verdict: <strong style={{ color: "var(--navy)" }}>{st}</strong>
-                          {activeScore ? ` · Checked ${new Date(activeScore.scoredAt).toISOString().slice(0, 10)}` : ""}
-                        </div>
-                      </div>
-                    </div>
-
-                    <ThesisRangeBar
-                      entry={p.entryPriceUsd}
-                      target={p.targetPriceUsd}
-                      invalidation={p.invalidationPriceUsd}
-                      current={activeScore?.currentPriceUsd}
-                      direction={p.direction}
-                    />
-                  </div>
-                ) : (
-                  <div style={{ display: "grid", gap: 14 }}>
-                    <h2 style={{ margin: 0, fontSize: "1.4rem", letterSpacing: "-0.02em" }}>
-                      <Link href={`/scorecard/${encodeURIComponent(rec.id)}`} style={{ color: "var(--navy)" }}>
-                        {p.sector} sector {p.expectedDirection === "gain" ? "market-share gain" : "market-share drop"}
-                      </Link>{" "}
-                      <span className="muted" style={{ fontWeight: 500, fontSize: "0.96rem" }}>
-                        · {p.horizonDays}-day window
-                      </span>
-                    </h2>
-
-                    <div className="grid-2" style={{ margin: 0 }}>
-                      <div className="code-box" style={{ fontFamily: "inherit", display: "grid", gap: 6 }}>
-                        <div className="stat-label">Expectation (Locked on Solana)</div>
-                        <div className="tabular" style={{ fontSize: "1.02rem", fontWeight: 800, color: "var(--navy)" }}>
-                          {p.sector} gains {fmtPp(p.targetDeltaPp)} market share in {p.horizonDays} days
-                        </div>
-                        <div className="muted tabular" style={{ fontSize: "0.82rem" }}>
-                          Starting share: {p.baselineSharePct.toFixed(2)}%
-                        </div>
-                      </div>
-
-                      <div
-                        className="code-box"
-                        style={{
-                          fontFamily: "inherit",
-                          display: "grid",
-                          gap: 6,
-                          background: "var(--blue-tint)",
-                          borderColor: "var(--blue)",
-                        }}
-                      >
-                        <div className="stat-label" style={{ color: "var(--blue)" }}>
-                          Reality (Live Grading)
-                        </div>
-                        <div className="tabular" style={{ fontSize: "1.02rem", fontWeight: 800, color: "var(--navy)" }}>
-                          {activeScore?.actualDeltaPp !== undefined ? fmtPp(activeScore.actualDeltaPp) : "Tracking live (7d window)"}
-                        </div>
-                        <div className="muted" style={{ fontSize: "0.82rem" }}>
-                          Verdict: <strong style={{ color: "var(--navy)" }}>{st}</strong> · Grades on {p.expiresAt.slice(0, 10)}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Clean Action Row */}
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                  <Link href={`/scorecard/${encodeURIComponent(rec.id)}`} className="btn btn-sm btn-primary">
-                    Open Call Detail →
-                  </Link>
-                  <Link href={`/verify?id=${encodeURIComponent(rec.id)}`} className="btn btn-sm">
-                    Verify &amp; Share
-                  </Link>
-                  {rec.stamp && (
-                    <a href={rec.stamp.explorerUrl} target="_blank" rel="noreferrer" className="btn btn-sm">
-                      Solana Explorer ↗
-                    </a>
-                  )}
-                </div>
-
-                {/* Collapsible Details Drawer (keeps Scorecard calm and scannable) */}
-                <details style={{ borderTop: "1px solid rgba(11, 31, 75, 0.14)", paddingTop: 10 }}>
-                  <summary style={{ cursor: "pointer", fontWeight: 700, fontSize: "0.84rem", color: "var(--navy)" }}>
-                    Read thesis notes, risk flags &amp; proof details
-                  </summary>
-                  <div style={{ display: "grid", gap: 12, marginTop: 12 }}>
-                    {p.kind === "token" ? (
-                      <>
-                        <div className="grid" style={{ margin: 0 }}>
-                          <div>
-                            <div className="stat-label">Bull Case</div>
-                            <p style={{ margin: "4px 0 0", lineHeight: 1.55, fontSize: "0.9rem" }}>{p.bullCase}</p>
-                          </div>
-                          <div>
-                            <div className="stat-label">Bear Case</div>
-                            <p style={{ margin: "4px 0 0", lineHeight: 1.55, fontSize: "0.9rem" }}>{p.bearCase}</p>
-                          </div>
-                        </div>
-                        {p.riskFlags.length > 0 && (
-                          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                            {p.riskFlags.map((flag) => (
-                              <span key={flag} className="pill">
-                                {flag}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        <p style={{ margin: 0, lineHeight: 1.55, fontSize: "0.9rem" }}>{p.rationale}</p>
-                        <p className="muted" style={{ margin: 0, fontSize: "0.86rem" }}>
-                          <strong>Invalidation:</strong> {p.invalidationNote}
-                        </p>
-                      </>
-                    )}
-
-                    {rec.score && (
-                      <p style={{ margin: 0, fontSize: "0.86rem" }}>
-                        <strong>Grading note:</strong> {rec.score.reason}
-                      </p>
-                    )}
-
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                      <span className="mono muted" style={{ fontSize: "0.75rem" }}>
-                        ID: {rec.id} · SHA-256: {rec.hash.slice(0, 12)}...{rec.hash.slice(-6)}
-                      </span>
-                      <button
-                        type="button"
-                        className="source-trigger"
-                        style={{ minHeight: 28, padding: "2px 8px", fontSize: "0.72rem" }}
-                        onClick={async () => {
-                          await navigator.clipboard.writeText(rec.hash);
-                          setCopiedId(`hash-${rec.id}`);
-                          setTimeout(() => setCopiedId((cur) => (cur === `hash-${rec.id}` ? null : cur)), 1600);
-                        }}
-                      >
-                        {copiedId === `hash-${rec.id}` ? "✓ Hash copied" : "Copy SHA-256"}
-                      </button>
-                      <button
-                        type="button"
-                        className="source-trigger"
-                        style={{ minHeight: 28, padding: "2px 8px", fontSize: "0.72rem" }}
-                        onClick={() => copyBlinkUrl(rec.id)}
-                      >
-                        {copiedId === rec.id ? "✓ Blink copied" : "Copy Blink URL"}
-                      </button>
-                    </div>
-
-                    <SourceDrilldown
-                      label="Inspect CoinGecko data sources"
-                      sources={[...p.sources, ...(rec.score?.sources ?? [])]}
-                      note="Entry levels and grading checks are computed strictly in code from CoinGecko responses."
-                    />
-                  </div>
-                </details>
-              </article>
-            );
-          })}
+          {visible.map((rec) => (
+            <ForecastCard
+              key={rec.id}
+              rec={rec}
+              activeScore={liveScores[rec.id] ?? rec.score}
+              walletAddr={walletAddr}
+              isFollowed={followedSet.has(rec.id)}
+              toggleFollow={toggleFollow}
+              copiedId={copiedId}
+              setCopiedId={setCopiedId}
+              copyBlinkUrl={copyBlinkUrl}
+            />
+          ))}
         </div>
       )}
     </div>
