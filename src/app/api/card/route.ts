@@ -173,7 +173,7 @@ export async function GET(req: NextRequest) {
       <text x="68" y="${278 + yShift}" font-family="Inter, system-ui, sans-serif" font-size="30" font-weight="800" fill="#FFFFFF">${esc(rate)}</text>
       <rect x="290" y="${202 + yShift}" width="220" height="108" rx="14" fill="#EBF1FE" stroke="#0B1F4B" stroke-width="2"/>
       <text x="310" y="${232 + yShift}" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="800" fill="#47587A">RESULTS</text>
-      <text x="310" y="${276 + yShift}" font-family="Inter, system-ui, sans-serif" font-size="22" font-weight="800" fill="#0B1F4B">${s.hits} Hit · ${s.misses} Miss · ${s.open} Open</text>
+      <text x="310" y="${274 + yShift}" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="800" fill="#0B1F4B">${s.hits} Hit · ${s.misses} Miss · ${s.open} Open</text>
       <rect x="532" y="${202 + yShift}" width="220" height="108" rx="14" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="2"/>
       <text x="552" y="${232 + yShift}" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="800" fill="#47587A">ON-CHAIN PROOF</text>
       <text x="552" y="${268 + yShift}" font-family="Inter, system-ui, sans-serif" font-size="20" font-weight="800" fill="#1D4ED8">Solana Memo</text>

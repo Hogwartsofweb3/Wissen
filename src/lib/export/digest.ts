@@ -140,23 +140,40 @@ export function buildWeeklyEmailDigest(opts: {
   }
 
   if (forecasts.length) {
-    parts.push(`## Stamped Forecasts`);
+    parts.push(`## Stamped Solana Mainnet Calls (Expectation vs Reality)`);
     for (const f of forecasts.slice(0, 5)) {
       const status = f.score?.status ?? "Open";
       if (f.payload.kind === "token") {
         parts.push(
-          `- **${f.payload.symbol.toUpperCase()} (${f.payload.sector})** [${status}]: Entry $${f.payload.entryPriceUsd} · Target $${f.payload.targetPriceUsd} · Invalidation $${f.payload.invalidationPriceUsd}` +
-            (f.stamp ? ` · [Solana Proof](${f.stamp.explorerUrl})` : ""),
+          `### ${f.payload.tokenName} ($${f.payload.symbol.toUpperCase()}) · ${f.payload.sector} [${status}]`,
         );
-      } else {
         parts.push(
-          `- **Sector ${f.payload.sector}** [${status}]: Baseline ${f.payload.baselineSharePct.toFixed(2)}% · Target ${fmtPp(f.payload.targetDeltaPp)}` +
-            (f.stamp ? ` · [Solana Proof](${f.stamp.explorerUrl})` : ""),
+          `- **Levels (${f.payload.horizonDays}d window):** Entry $${f.payload.entryPriceUsd} · Goal $${f.payload.targetPriceUsd} · Wrong if below $${f.payload.invalidationPriceUsd}`,
         );
+        parts.push(`- **Bull Case:** ${f.payload.bullCase}`);
+        parts.push(`- **Bear Case:** ${f.payload.bearCase}`);
+        if (f.stamp) {
+          parts.push(`- **Solana Proof:** ${f.stamp.explorerUrl} (SHA-256: \`${f.hash.slice(0, 16)}...\`)`);
+        }
+        parts.push("");
+      } else {
+        parts.push(`### ${f.payload.sector} Sector Rotation Call [${status}]`);
+        parts.push(
+          `- **Expectation (${f.payload.horizonDays}d window):** Starting share ${f.payload.baselineSharePct.toFixed(2)}% · Goal ${fmtPp(f.payload.targetDeltaPp)}`,
+        );
+        parts.push(`- **Why:** ${f.payload.rationale}`);
+        if (f.stamp) {
+          parts.push(`- **Solana Proof:** ${f.stamp.explorerUrl} (SHA-256: \`${f.hash.slice(0, 16)}...\`)`);
+        }
+        parts.push("");
       }
     }
-    parts.push("");
   }
+
+  parts.push(`## Safety Filters Applied to Every Coin`);
+  parts.push(`- Solana DEX Liquidity >= $250,000 · 24h Solana Volume >= $25,000 · Pool Age >= 14 days · Market Cap >= $1.0M`);
+  parts.push(`- Read live charts, 6-slide thesis, and verify on-chain proofs at https://wissen-three.vercel.app/`);
+  parts.push("");
 
   if (spotlights && spotlights.spotlights.length) {
     parts.push(`## Daily Spotlights (${spotlights.date})`);

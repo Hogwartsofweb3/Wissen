@@ -164,6 +164,7 @@ export function SpotlightsClient({ initial }: { initial: SpotlightsResult | null
   const [data, setData] = useState<SpotlightsResult | null>(initial);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const bothGridRef = useRef<HTMLDivElement>(null);
 
   async function loadLive(refresh = false) {
     setLoading(true);
@@ -220,22 +221,37 @@ export function SpotlightsClient({ initial }: { initial: SpotlightsResult | null
     );
   }
 
+  const combinedShareText = `Wissen Daily Altcoin Spotlights (${data.date}): ${data.spotlights
+    .map(
+      (s) =>
+        `$${s.symbol.toUpperCase()} (${s.change7dPct >= 0 ? "+" : ""}${s.change7dPct.toFixed(1)}% 7d, ${fmtUsd(s.solanaLiquidityUsd)} Solana liq)`,
+    )
+    .join(" & ")}. Full research cards attached. Data by CoinGecko API @coingecko_api @superteam`;
+
   return (
     <div style={{ display: "grid", gap: 20 }}>
-      <div
-        className="card card-tint"
-        style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}
-      >
-        <div>
-          <div className="stat-label">Spotlight Date</div>
-          <strong className="tabular" style={{ fontSize: "1.05rem" }}>
-            {data.date}
-          </strong>{" "}
-          · Leading sectors: <strong>{data.leadingSectors.join(" & ")}</strong>
+      <div className="card card-tint" style={{ display: "grid", gap: 14 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+          <div>
+            <div className="stat-label">Spotlight Date</div>
+            <strong className="tabular" style={{ fontSize: "1.05rem" }}>
+              {data.date}
+            </strong>{" "}
+            · Leading sectors: <strong>{data.leadingSectors.join(" & ")}</strong>
+          </div>
+          <button type="button" className="btn btn-sm btn-primary" onClick={() => loadLive(true)} disabled={loading}>
+            {loading ? "Refreshing..." : "Refresh Live Picks"}
+          </button>
         </div>
-        <button type="button" className="btn btn-sm btn-primary" onClick={() => loadLive(true)} disabled={loading}>
-          {loading ? "Refreshing..." : "Refresh Live Picks"}
-        </button>
+
+        <CardShareBar
+          targetRef={bothGridRef}
+          filename={`wissen-spotlights-${data.date}.png`}
+          shareText={combinedShareText}
+          backgroundColor="#F7F5EF"
+          xLabel="Share Both Cards on X"
+          downloadLabel="Download Both Cards (PNG)"
+        />
       </div>
 
       {error && (
@@ -244,7 +260,7 @@ export function SpotlightsClient({ initial }: { initial: SpotlightsResult | null
         </div>
       )}
 
-      <div className="grid-2" style={{ margin: 0 }}>
+      <div ref={bothGridRef} className="grid-2" style={{ margin: 0, padding: 4 }}>
         {data.spotlights.map((sp) => (
           <SpotlightCard key={sp.id} sp={sp} />
         ))}

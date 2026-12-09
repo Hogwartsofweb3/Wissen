@@ -444,14 +444,24 @@ export function ThesisClient({
                     Download all 6 slides at once, download this slide, or copy &amp; open X directly.
                   </span>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-navy"
-                  disabled={batchProgress !== null && batchProgress.startsWith("Exporting")}
-                  onClick={downloadAllSlides}
-                >
-                  {batchProgress && batchProgress.startsWith("Exporting") ? batchProgress : "Download All 6 Slides (PNG)"}
-                </button>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-navy"
+                    disabled={batchProgress !== null && batchProgress.startsWith("Exporting")}
+                    onClick={downloadAllSlides}
+                  >
+                    {batchProgress && batchProgress.startsWith("Exporting") ? batchProgress : "Download All 6 Slides (PNG)"}
+                  </button>
+                  <a
+                    href={`https://x.com/intent/tweet?text=${encodeURIComponent(`${shareText} Read all 6 slides on Wissen: https://wissen-three.vercel.app/thesis`)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn btn-sm"
+                  >
+                    Share Full Thesis Link on X ↗
+                  </a>
+                </div>
               </div>
               {batchProgress && !batchProgress.startsWith("Exporting") && (
                 <div style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--blue)" }}>{batchProgress}</div>

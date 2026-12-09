@@ -4,17 +4,18 @@ import { toBlob } from "html-to-image";
 import { useState, type RefObject } from "react";
 import { WhatsAppLogo, XLogo } from "./BrandLogos";
 
+function isMobileDevice(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+}
+
 /**
  * Universal image-card exporter & social share bar.
  *
- * Captures the exact live Wissen card or slide (`targetRef`) as a crisp 2x PNG
- * while hiding itself (`data-share-ignore="true"`) from the exported image.
- *
- * - "Download Card (PNG)": saves the PNG directly.
- * - "Share Card on X": copies the PNG image to clipboard (or uses native mobile
- *   image sharing) and opens X with a concrete caption so the user just hits
- *   Ctrl+V / Paste to attach the exact card image.
- * - "WhatsApp": shares the PNG via native mobile share or opens WhatsApp Web.
+ * - On Laptop / Desktop: copies the 2x PNG card to clipboard (never opens the
+ *   Windows share popup), opens X directly, and displays a bold paste banner.
+ * - On Android / iPhone: uses the native mobile share sheet with the PNG image
+ *   attached directly when supported, or saves the PNG and opens X.
  */
 export function CardShareBar({
   targetRef,
@@ -23,6 +24,8 @@ export function CardShareBar({
   backgroundColor = "#F7F5EF",
   dark = false,
   showWhatsApp = true,
+  xLabel = "Share Card on X",
+  downloadLabel = "Download Card (PNG)",
 }: {
   targetRef: RefObject<HTMLElement | null>;
   filename: string;
@@ -30,6 +33,8 @@ export function CardShareBar({
   backgroundColor?: string;
   dark?: boolean;
   showWhatsApp?: boolean;
+  xLabel?: string;
+  downloadLabel?: string;
 }) {
   const [busy, setBusy] = useState<"download" | "x" | "wa" | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -80,7 +85,7 @@ export function CardShareBar({
       const blob = await renderPngBlob();
       if (!blob) throw new Error("Card is not ready yet");
       saveBlob(blob);
-      setStatus("Saved PNG card.");
+      setStatus("Saved PNG card to your device.");
     } catch {
       setStatus("Could not export PNG. Try again.");
     } finally {
@@ -95,11 +100,30 @@ export function CardShareBar({
     try {
       const blob = await renderPngBlob();
       if (blob) {
-        // Always copy the PNG to clipboard (or download fallback) and open X directly.
-        // Never trigger the OS Windows Share popup on desktop.
+        const cleanName = filename.endsWith(".png") ? filename : `${filename}.png`;
+
+        // Android / iPhone ONLY: attach the real PNG image via native mobile share sheet
+        if (isMobileDevice()) {
+          const file = new File([blob], cleanName, { type: "image/png" });
+          if (typeof navigator !== "undefined" && navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({ files: [file], text: shareText });
+              setStatus("Shared card image via your phone share sheet.");
+              return;
+            } catch {
+              // Fall back to saving PNG + opening X
+            }
+          }
+          saveBlob(blob);
+          setStatus("Card PNG saved to your phone! Attach it from Photos/Downloads in X.");
+          window.open(xIntentUrl, "_blank", "noopener,noreferrer");
+          return;
+        }
+
+        // Laptop / Desktop: copy PNG to clipboard + open X directly (never Windows Share popup)
         const copied = await copyBlobToClipboard(blob);
         if (copied) {
-          setStatus("Card image copied! Press Ctrl+V in X to attach the card.");
+          setStatus("Card image copied! In the X tab that just opened, press Ctrl+V (or Cmd+V on Mac) to attach the card.");
         } else {
           saveBlob(blob);
           setStatus("Card PNG downloaded! Attach it in the X tab that just opened.");
@@ -120,6 +144,24 @@ export function CardShareBar({
     try {
       const blob = await renderPngBlob();
       if (blob) {
+        const cleanName = filename.endsWith(".png") ? filename : `${filename}.png`;
+        if (isMobileDevice()) {
+          const file = new File([blob], cleanName, { type: "image/png" });
+          if (typeof navigator !== "undefined" && navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({ files: [file], text: shareText });
+              setStatus("Shared card image.");
+              return;
+            } catch {
+              // fallback below
+            }
+          }
+          saveBlob(blob);
+          setStatus("Card PNG saved! Attach it in WhatsApp.");
+          window.open(waUrl, "_blank", "noopener,noreferrer");
+          return;
+        }
+
         const copied = await copyBlobToClipboard(blob);
         if (copied) {
           setStatus("Card image copied! Press Ctrl+V in WhatsApp to attach it.");
@@ -141,17 +183,16 @@ export function CardShareBar({
     : undefined;
 
   return (
-    <div data-share-ignore="true" style={{ display: "grid", gap: 6 }}>
+    <div data-share-ignore="true" style={{ display: "grid", gap: 8 }}>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         <button
           type="button"
           className="btn btn-sm btn-primary"
           disabled={busy !== null}
           onClick={handleShareX}
-          title="Copies this card as a PNG image and opens X so you can paste it directly"
         >
           <XLogo size={13} />
-          <span>{busy === "x" ? "Preparing card..." : "Share Card on X"}</span>
+          <span>{busy === "x" ? "Preparing card..." : xLabel}</span>
         </button>
 
         <button
@@ -161,7 +202,7 @@ export function CardShareBar({
           disabled={busy !== null}
           onClick={handleDownload}
         >
-          <span>{busy === "download" ? "Saving PNG..." : "Download Card (PNG)"}</span>
+          <span>{busy === "download" ? "Saving PNG..." : downloadLabel}</span>
         </button>
 
         {showWhatsApp && (
@@ -177,16 +218,35 @@ export function CardShareBar({
           </button>
         )}
       </div>
+
+      {/* Always-visible clear instruction so laptop & phone users know what happens */}
+      <div
+        style={{
+          fontSize: "0.78rem",
+          lineHeight: 1.45,
+          color: dark ? "#c9d9f7" : "var(--muted)",
+        }}
+      >
+        <strong>How card sharing works:</strong> On laptop, clicking <strong>{xLabel}</strong> copies the card image
+        automatically; just press <strong>Ctrl+V</strong> (or <strong>Cmd+V</strong>) when X opens. On Android or
+        iPhone, pick X from your share sheet or attach the saved PNG.
+      </div>
+
       {status && (
         <div
-          style={{
-            fontSize: "0.78rem",
-            fontWeight: 700,
-            color: dark ? "#9eb8ee" : "var(--blue)",
-          }}
           role="status"
+          style={{
+            padding: "10px 14px",
+            borderRadius: 10,
+            border: "1.75px solid var(--blue)",
+            background: dark ? "rgba(29, 78, 216, 0.25)" : "var(--blue-tint)",
+            color: dark ? "#ffffff" : "var(--navy)",
+            fontSize: "0.88rem",
+            fontWeight: 800,
+            lineHeight: 1.4,
+          }}
         >
-          {status}
+          ✓ {status}
         </div>
       )}
     </div>

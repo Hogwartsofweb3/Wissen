@@ -293,6 +293,17 @@ export function ShareStudioClient({
             >
               {copiedKey === "all-tweets" ? "✓ Copied full thread" : "Copy full thread"}
             </button>
+            {tweets[0] && (
+              <a
+                href={`https://x.com/intent/tweet?text=${encodeURIComponent(tweets[0].text)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-sm btn-navy"
+              >
+                <XLogo size={12} />
+                <span>Share Thread on X</span>
+              </a>
+            )}
           </div>
         </div>
 
@@ -337,6 +348,17 @@ export function ShareStudioClient({
             <h2 style={{ margin: "8px 0 0", fontSize: "1.4rem" }}>Ready-to-Send Markdown Digest</h2>
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <a
+              href={`https://x.com/intent/tweet?text=${encodeURIComponent(
+                `Wissen Weekly Solana Research Digest: ${tweets[0]?.text.slice(0, 175) ?? "Live Solana sector rotation, 6-slide investment thesis, and Solana Mainnet graded calls."} Read full digest: https://wissen-three.vercel.app/share`,
+              )}`}
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-sm btn-navy"
+            >
+              <XLogo size={12} />
+              <span>Share Digest on X</span>
+            </a>
             <button
               type="button"
               className="btn btn-sm btn-primary"
