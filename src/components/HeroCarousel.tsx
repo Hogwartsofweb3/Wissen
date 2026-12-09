@@ -1,218 +1,321 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { CoinGeckoLogo, SolanaLogo } from "./BrandLogos";
 
-export type CarouselSlide = {
+type HeroSlide = {
   href: string;
-  tag: string;
+  eyebrow: string;
   title: string;
-  desc: string;
+  accent: string;
+  description: string;
   cta: string;
-  featured?: boolean;
-  badge?: string;
+  theme: "dark" | "light" | "tint";
+  stats: { label: string; value: string }[];
+  badge: string;
 };
 
 export function HeroCarousel({
+  thesisTitle,
+  thesisMetrics,
   leaderLabel,
   totalCalls,
+  stampedCalls,
 }: {
+  thesisTitle: string;
+  thesisMetrics: { label: string; value: string }[];
   leaderLabel: string;
   totalCalls: number;
+  stampedCalls: number;
 }) {
-  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
 
-  const slides: CarouselSlide[] = [
-    {
-      href: "/issue",
-      tag: "Weekly Issue",
-      title: "Solana Sector Rotation",
-      desc: "See which Solana sectors are gaining market share this week, plus the Top 3 coins in the winning sector.",
-      cta: "Open Weekly Issue →",
-      featured: true,
-      badge: leaderLabel,
-    },
+  const slides: HeroSlide[] = [
     {
       href: "/thesis",
-      tag: "Investment Thesis",
-      title: "5-Pillar Coin & Stock Check",
-      desc: "Analyze any Solana coin or tokenized stock across cash inflows, liquidity vs volume, P/S revenue, and unlock risks.",
-      cta: "Open Thesis Builder →",
-      badge: "Stock & Flow",
+      eyebrow: "This Week's Investment Thesis",
+      title: thesisTitle,
+      accent: "Full 5-Pillar Report.",
+      description:
+        "Every week, Wissen runs the math across Solana and publishes one deep, plain-English investment thesis backed by real revenue, liquidity, and tokenomics checks.",
+      cta: "Read This Week's Thesis →",
+      theme: "dark",
+      badge: "Solana Mainnet Verified",
+      stats: thesisMetrics,
+    },
+    {
+      href: "/issue",
+      eyebrow: "Weekly Research Issue",
+      title: "See where money is moving on",
+      accent: "Solana right now.",
+      description:
+        "Track 7-day market-share shifts across RWA, DePIN, AI, DeFi, Payments, and Memecoins, plus our Top 3 side-by-side comparison inside the winning sector.",
+      cta: "Open Weekly Issue →",
+      theme: "tint",
+      badge: leaderLabel,
+      stats: [
+        { label: "Leading Sector", value: leaderLabel },
+        { label: "Sectors Tracked", value: "6 Solana Sectors" },
+        { label: "Liquidity Floor", value: "$250k+ DEX Liq" },
+        { label: "Data Source", value: "Live CoinGecko" },
+      ],
     },
     {
       href: "/scorecard",
-      tag: "Scorecard",
-      title: "Expectation vs Reality",
-      desc: "Every call is locked on Solana Mainnet and graded Hit, Miss, or Open against live CoinGecko prices.",
-      cta: `See ${totalCalls} Graded Calls →`,
-      badge: "Solana Mainnet",
+      eyebrow: "Expectation vs Reality",
+      title: "Solana research that",
+      accent: "gets graded.",
+      description:
+        "Every Wissen call is locked on Solana Mainnet before it plays out, then automatically graded Hit, Miss, or Open against live CoinGecko prices.",
+      cta: `Explore Scorecard (${totalCalls}) →`,
+      theme: "light",
+      badge: `${stampedCalls}/${totalCalls} On Mainnet`,
+      stats: [
+        { label: "Logged Calls", value: String(totalCalls) },
+        { label: "Mainnet Stamps", value: String(stampedCalls) },
+        { label: "Rule #1", value: "Never Edited" },
+        { label: "Live Scoring", value: "Fresh CoinGecko" },
+      ],
     },
     {
       href: "/spotlights",
-      tag: "Daily Picks",
-      title: "Altcoin Spotlights",
-      desc: "Two active Solana coins picked daily from leading sectors, checked for liquidity, holders, and safety.",
-      cta: "View Today's Picks →",
-      badge: "2 Per Day",
+      eyebrow: "Daily Research Picks",
+      title: "Two safety-checked Solana coins",
+      accent: "every single day.",
+      description:
+        "Picked straight from this week's strongest sectors and screened for real Solana DEX liquidity, pool age, top-10 holder share, and token authority flags.",
+      cta: "Read Today's Spotlights →",
+      theme: "dark",
+      badge: "2 Daily Picks",
+      stats: [
+        { label: "Cadence", value: "2 Coins / Day" },
+        { label: "Pool Age Gate", value: "14+ Days Old" },
+        { label: "Holder Check", value: "Top-10 Audited" },
+        { label: "Authority Check", value: "Mint & Freeze" },
+      ],
     },
     {
       href: "/gainers",
-      tag: "Top Movers",
-      title: "Top 10 Gainers & Losers",
-      desc: "Weekly Solana movers screened by real DEX liquidity and pool age so illiquid junk never shows up.",
+      eyebrow: "Filtered Top Movers",
+      title: "Top 10 weekly gainers & losers",
+      accent: "with zero junk.",
+      description:
+        "See which liquid Solana coins actually led or lagged the week without micro-cap wash trading or brand-new rug pools cluttering the list.",
       cta: "See Top 10 Movers →",
-      badge: "$250k+ Liq Filter",
+      theme: "tint",
+      badge: "Liquidity Filtered",
+      stats: [
+        { label: "Leaderboard", value: "Top 10 Up & Down" },
+        { label: "Min Volume", value: "$25k+ Daily" },
+        { label: "Min Market Cap", value: "$1M+ Floor" },
+        { label: "Window", value: "7-Day Move" },
+      ],
     },
     {
       href: "/verify",
-      tag: "Verify & Share",
-      title: "Check Proof & Share",
-      desc: "Verify any call against Solana Mainnet and live CoinGecko news, then share to X, WhatsApp, or Instagram.",
-      cta: "Verify a Call →",
-      badge: "X · WA · IG PNG",
+      eyebrow: "Verify & Share",
+      title: "Check the Solana proof, then",
+      accent: "share in 1 click.",
+      description:
+        "Cross-check any Wissen call against live CoinGecko news and its permanent Solana Mainnet Memo stamp, then share to X, WhatsApp, or download an Instagram PNG card.",
+      cta: "Verify & Share Now →",
+      theme: "light",
+      badge: "X · WhatsApp · IG",
+      stats: [
+        { label: "Chain Proof", value: "Solana Mainnet" },
+        { label: "Live Cross-Check", value: "CoinGecko News" },
+        { label: "Card Export", value: "PNG & SVG" },
+        { label: "Social Share", value: "X, WA & IG" },
+      ],
     },
   ];
 
-  function scrollToSlide(index: number) {
-    const el = viewportRef.current;
-    if (!el) return;
-    const cards = el.querySelectorAll<HTMLElement>(".carousel-card");
-    const target = cards[index];
-    if (!target) return;
-    el.scrollTo({ left: target.offsetLeft - 4, behavior: "smooth" });
-    setActiveIndex(index);
-  }
-
-  // Gentle auto-scroll left to right every 4.2s (pauses on hover/touch and respects reduced motion)
   useEffect(() => {
     if (paused) return;
     if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = setInterval(() => {
-      setActiveIndex((prev) => {
-        const next = (prev + 1) % slides.length;
-        const el = viewportRef.current;
-        if (el) {
-          const cards = el.querySelectorAll<HTMLElement>(".carousel-card");
-          const target = cards[next];
-          if (target) el.scrollTo({ left: target.offsetLeft - 4, behavior: "smooth" });
-        }
-        return next;
-      });
-    }, 4200);
-    return () => clearInterval(timer);
+    const id = setInterval(() => {
+      setIndex((prev) => (prev + 1) % slides.length);
+    }, 5200);
+    return () => clearInterval(id);
   }, [paused, slides.length]);
+
+  const go = (next: number) => setIndex((next + slides.length) % slides.length);
 
   return (
     <div
-      className="carousel-shell"
+      className="hero-carousel-wrap"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={() => setPaused(true)}
+      aria-roledescription="carousel"
+      aria-label="Wissen featured research sections"
     >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        <div className="stat-label" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-          <SolanaLogo size={13} />
-          <span>Explore Wissen · Click any card to jump in</span>
+      <div className="hero-slide-frame">
+        <div className="hero-slide-track" style={{ transform: `translateX(-${index * 100}%)` }}>
+          {slides.map((s) => {
+            const dark = s.theme === "dark";
+            return (
+              <Link
+                key={s.href}
+                href={s.href}
+                className={`hero-slide hero-slide-${s.theme}`}
+              >
+                {/* Left story column */}
+                <div style={{ display: "grid", gap: 14, alignContent: "center" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <span className={`pill ${dark ? "pill-blue" : "pill-navy"}`} style={{ fontSize: "0.75rem" }}>
+                      {s.eyebrow}
+                    </span>
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 5,
+                        fontSize: "0.76rem",
+                        fontWeight: 700,
+                        color: dark ? "#9eb8ee" : "var(--blue)",
+                      }}
+                    >
+                      <SolanaLogo size={12} />
+                      <span>{s.badge}</span>
+                    </span>
+                  </div>
+
+                  <h1
+                    style={{
+                      margin: 0,
+                      fontSize: "clamp(1.85rem, 4.6vw, 3.35rem)",
+                      lineHeight: 1.04,
+                      letterSpacing: "-0.04em",
+                      fontWeight: 800,
+                      color: dark ? "#ffffff" : "var(--navy)",
+                    }}
+                  >
+                    {s.title}{" "}
+                    <span style={{ color: dark ? "#60a5fa" : "var(--blue)" }}>{s.accent}</span>
+                  </h1>
+
+                  <p
+                    style={{
+                      margin: 0,
+                      fontSize: "clamp(0.95rem, 2vw, 1.08rem)",
+                      lineHeight: 1.58,
+                      color: dark ? "#c5d3f0" : "var(--muted)",
+                      maxWidth: "54ch",
+                    }}
+                  >
+                    {s.description}
+                  </p>
+
+                  <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 4 }}>
+                    <span className={`btn ${dark ? "btn-primary" : "btn-navy"}`}>{s.cta}</span>
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        fontSize: "0.78rem",
+                        fontWeight: 600,
+                        color: dark ? "#9eb8ee" : "var(--muted)",
+                      }}
+                    >
+                      <CoinGeckoLogo size={14} />
+                      <span>Click anywhere on card to open</span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Right live snapshot panel */}
+                <div className="hero-slide-stats">
+                  {s.stats.map((st) => (
+                    <div
+                      key={st.label}
+                      style={{
+                        padding: "14px 14px",
+                        borderRadius: 14,
+                        border: dark ? "1.5px solid rgba(255,255,255,0.22)" : "1.5px solid var(--navy)",
+                        background: dark ? "rgba(255,255,255,0.07)" : "#ffffff",
+                        boxShadow: dark ? "none" : "3px 3px 0 var(--navy)",
+                      }}
+                    >
+                      <div
+                        className="stat-label"
+                        style={{ color: dark ? "#9eb8ee" : "var(--muted)", fontSize: "0.68rem" }}
+                      >
+                        {st.label}
+                      </div>
+                      <div
+                        className="tabular"
+                        style={{
+                          marginTop: 5,
+                          fontSize: "clamp(0.98rem, 2.2vw, 1.2rem)",
+                          fontWeight: 800,
+                          color: dark ? "#ffffff" : "var(--navy)",
+                          overflowWrap: "anywhere",
+                        }}
+                      >
+                        {st.value}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Carousel Controls Bar */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 10,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          {slides.map((s, i) => (
+            <button
+              key={s.href}
+              type="button"
+              onClick={() => go(i)}
+              aria-label={`Slide ${i + 1}: ${s.eyebrow}`}
+              className={`btn btn-sm${i === index ? " btn-navy" : ""}`}
+              style={{
+                minHeight: 32,
+                padding: "4px 10px",
+                fontSize: "0.75rem",
+              }}
+            >
+              {i + 1}. {s.eyebrow.replace("This Week's ", "").replace("Weekly Research ", "")}
+            </button>
+          ))}
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <button
             type="button"
             className="btn btn-sm"
-            style={{ minHeight: 34, padding: "4px 10px" }}
-            aria-label="Previous feature"
-            onClick={() => scrollToSlide((activeIndex - 1 + slides.length) % slides.length)}
+            style={{ minHeight: 34, padding: "4px 12px" }}
+            onClick={() => go(index - 1)}
+            aria-label="Previous slide"
           >
-            ←
+            ← Prev
           </button>
           <button
             type="button"
             className="btn btn-sm"
-            style={{ minHeight: 34, padding: "4px 10px" }}
-            aria-label="Next feature"
-            onClick={() => scrollToSlide((activeIndex + 1) % slides.length)}
+            style={{ minHeight: 34, padding: "4px 12px" }}
+            onClick={() => go(index + 1)}
+            aria-label="Next slide"
           >
-            →
+            Next →
           </button>
         </div>
-      </div>
-
-      <div ref={viewportRef} className="carousel-viewport" aria-label="Wissen feature carousel">
-        <div className="carousel-track">
-          {slides.map((s) => (
-            <Link key={s.href} href={s.href} className={`carousel-card${s.featured ? " featured" : ""}`}>
-              <div style={{ display: "grid", gap: 10 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                  <span
-                    className={`pill ${s.featured ? "pill-blue" : "pill-navy"}`}
-                    style={{ fontSize: "0.7rem", padding: "2px 9px" }}
-                  >
-                    {s.tag}
-                  </span>
-                  {s.badge && (
-                    <span
-                      className="tabular"
-                      style={{
-                        fontSize: "0.72rem",
-                        fontWeight: 700,
-                        color: s.featured ? "#9eb8ee" : "var(--blue)",
-                      }}
-                    >
-                      {s.badge}
-                    </span>
-                  )}
-                </div>
-
-                <h3 style={{ margin: 0, fontSize: "1.18rem", letterSpacing: "-0.02em" }}>{s.title}</h3>
-                <p style={{ margin: 0, fontSize: "0.86rem", lineHeight: 1.5, color: s.featured ? "#c5d3f0" : "var(--muted)" }}>
-                  {s.desc}
-                </p>
-              </div>
-
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  paddingTop: 10,
-                  borderTop: s.featured ? "1px solid rgba(255,255,255,0.16)" : "1px solid rgba(11,31,75,0.14)",
-                  fontSize: "0.84rem",
-                  fontWeight: 800,
-                  color: s.featured ? "#ffffff" : "var(--blue)",
-                }}
-              >
-                <span>{s.cta}</span>
-                {s.href === "/verify" ? <SolanaLogo size={13} /> : <CoinGeckoLogo size={14} />}
-              </div>
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      {/* Dot indicators */}
-      <div style={{ display: "flex", justifyContent: "center", gap: 8 }}>
-        {slides.map((s, idx) => (
-          <button
-            key={s.href}
-            type="button"
-            aria-label={`Show ${s.tag}`}
-            onClick={() => scrollToSlide(idx)}
-            style={{
-              width: activeIndex === idx ? 26 : 10,
-              height: 10,
-              borderRadius: 999,
-              border: "1.5px solid var(--navy)",
-              background: activeIndex === idx ? "var(--blue)" : "#ffffff",
-              cursor: "pointer",
-              padding: 0,
-              transition: "width 160ms ease, background 160ms ease",
-            }}
-          />
-        ))}
       </div>
     </div>
   );
