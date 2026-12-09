@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { UniverseToken } from "../universe/build";
 import { buildSecuritySummary, selectTopSectorTokens } from "./comparison";
 import { matchHeadlineToCoin } from "./newsStories";
-import { pickDailySpotlightCandidates } from "./spotlights";
+import { buildSpotlightCatalysts, pickDailySpotlightCandidates } from "./spotlights";
 
 const uni = (id: string, sector: UniverseToken["sector"], mcap: number, liq = 1_000_000): UniverseToken => ({
   id,
@@ -74,6 +74,52 @@ describe("daily spotlight picker", () => {
     ]);
     const picked = pickDailySpotlightCandidates(tokens, perf, ["RWA", "Memecoins"], new Set(["rwa-1"]));
     expect(picked.map((p) => p.id)).toEqual(["rwa-2", "meme-2"]);
+  });
+
+  it("builds honest 'key things to know' when no CoinGecko news or insights exist", () => {
+    const sec = buildSecuritySummary(null, { holders: [{ percentage: "62.4" }] });
+    const cat = buildSpotlightCatalysts({
+      tok: uni("cards", "RWA", 20_000_000, 1_500_000),
+      change7dPct: 18.4,
+      change24hPct: 4.2,
+      marketCapUsd: 20_000_000,
+      security: sec,
+      description: "Collector Crypt tokenizes graded trading cards on Solana.",
+      newsItems: [],
+      insightItems: [],
+    });
+    expect(cat.hasAnnouncement).toBe(false);
+    expect(cat.headline).toContain("No project announcement explains the move");
+    expect(cat.bullets.length).toBe(3);
+    expect(cat.riskSummary).toContain("62.4%");
+    expect(cat.whatItIs).toContain("Collector Crypt");
+  });
+
+  it("uses CoinGecko news & insights as catalysts when available", () => {
+    const sec = buildSecuritySummary(null, null);
+    const cat = buildSpotlightCatalysts({
+      tok: uni("zeta", "DeFi", 50_000_000, 2_000_000),
+      change7dPct: 42.0,
+      change24hPct: 12.5,
+      marketCapUsd: 50_000_000,
+      security: sec,
+      newsItems: [
+        {
+          title: "ZetaChain approves 1:1 migration to Solana",
+          url: "https://example.com/zeta",
+          author: null,
+          posted_at: "2026-12-09T00:00:00Z",
+          type: "news",
+          source_name: "CoinDesk",
+          related_coin_ids: ["zeta"],
+        },
+      ],
+      insightItems: [],
+    });
+    expect(cat.hasAnnouncement).toBe(true);
+    expect(cat.headline).toBe("Key catalysts driving the move:");
+    expect(cat.newsLinks).toHaveLength(1);
+    expect(cat.bullets[0]).toContain("ZetaChain approves 1:1 migration");
   });
 });
 

@@ -1,18 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ForecastRecord } from "@/lib/forecasts/schema";
 import type { CatalogAsset, InvestmentThesisReport } from "@/lib/thesis/build";
 import type { PillarStatus } from "@/lib/thesis/evaluate";
 import { CoinGeckoLogo, SolanaLogo, WhatsAppLogo, XLogo } from "./BrandLogos";
 import { SourceDrilldown } from "./SourceBadge";
 
-const fmtUsd = (n: number) =>
-  n >= 1e9 ? `$${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : `$${Math.round(n).toLocaleString()}`;
+const fmtUsd = (n: number | null) => {
+  if (n === null || !Number.isFinite(n)) return "n/a";
+  if (n >= 1e9) return `$${(n / 1e9).toFixed(2)}B`;
+  if (n >= 1e6) return `$${(n / 1e6).toFixed(1)}M`;
+  return `$${Math.round(n).toLocaleString()}`;
+};
 
 const fmtPrice = (n: number) =>
   n >= 100 ? `$${n.toFixed(2)}` : n >= 1 ? `$${n.toFixed(3)}` : `$${n.toPrecision(4)}`;
+
+const fmtPct = (n: number | null) =>
+  n === null || !Number.isFinite(n) ? "n/a" : `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`;
 
 function PillarPill({ status }: { status: PillarStatus }) {
   if (status === "Strong") {
@@ -50,6 +57,7 @@ export function ThesisClient({
 }) {
   const [report, setReport] = useState<InvestmentThesisReport | null>(initialReport);
   const [activeId, setActiveId] = useState<string>(initialReport?.asset.coinId ?? "collector-crypt");
+  const [slideIdx, setSlideIdx] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,6 +65,7 @@ export function ThesisClient({
     const clean = id.trim().toLowerCase();
     if (!clean) return;
     setActiveId(clean);
+    setSlideIdx(0);
     setLoading(true);
     setError(null);
     try {
@@ -71,182 +80,372 @@ export function ThesisClient({
     }
   }
 
+  // Auto-load on mount if server cache was cold
+  useEffect(() => {
+    if (!report && !loading) {
+      void loadThesis("collector-crypt");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const isMainPick = activeId === "collector-crypt";
+  const totalSlides = 6;
+  const goSlide = (n: number) => setSlideIdx((n + totalSlides) % totalSlides);
+
   const shareText = report
-    ? `This Week's Wissen Solana Investment Thesis: ${report.asset.name} (${report.asset.symbol.toUpperCase()}) rated ${report.evaluation.verdict} (${report.evaluation.scoreOutOf5.toFixed(1)}/5).${report.evaluation.psRatio ? ` P/S ratio: ${report.evaluation.psRatio.toFixed(2)}x.` : ""} Wrong if below $${report.evaluation.invalidationPriceUsd}. Research only, not financial advice. Data by CoinGecko API @coingecko_api @superteam`
+    ? `This Week's Wissen Solana Investment Thesis: $${report.asset.symbol.toUpperCase()} (${report.asset.name}) rated ${report.evaluation.verdict} (${report.evaluation.scoreOutOf5.toFixed(1)}/5).${report.evaluation.psRatio ? ` P/S: ${report.evaluation.psRatio.toFixed(2)}x.` : ""} Wrong if below $${report.evaluation.invalidationPriceUsd}. Research only, not financial advice. Data by CoinGecko API @coingecko_api @superteam`
     : "";
 
+  const goalPrice =
+    isMainPick && featuredForecast?.payload.kind === "token"
+      ? featuredForecast.payload.targetPriceUsd
+      : report?.evaluation.targetReferencePriceUsd ?? 0;
+  const wrongBelow =
+    isMainPick && featuredForecast?.payload.kind === "token"
+      ? featuredForecast.payload.invalidationPriceUsd
+      : report?.evaluation.invalidationPriceUsd ?? 0;
+
   return (
-    <div style={{ display: "grid", gap: 24 }}>
+    <div style={{ display: "grid", gap: 28 }}>
       {error && (
         <div className="card card-navy" role="alert" style={{ padding: 16 }}>
           <strong>Could not load live numbers:</strong> {error}
         </div>
       )}
 
-      {!report && !loading && (
-        <div className="card" style={{ display: "grid", gap: 12 }}>
-          <span className="pill pill-blue" style={{ justifySelf: "start" }}>
-            Live Weekly Report
-          </span>
-          <h3 style={{ margin: 0 }}>Load This Week&apos;s Full 5-Pillar Investment Thesis</h3>
-          <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
-            Wissen computes every figure live from CoinGecko and DefiLlama so numbers are never stale. Tap below to
-            read this week&apos;s featured Solana report.
-          </p>
-          <div>
-            <button type="button" className="btn btn-primary" onClick={() => loadThesis("collector-crypt")}>
-              Read This Week&apos;s Thesis (CARDS)
-            </button>
-          </div>
-        </div>
-      )}
-
       {loading && (
-        <div className="card card-tint" style={{ textAlign: "center", padding: "36px 20px" }}>
-          <strong>Loading live 5-pillar research report for {activeId}…</strong>
+        <div className="card card-tint" style={{ textAlign: "center", padding: "40px 20px" }}>
+          <strong>Preparing 6-slide research deck for {activeId}…</strong>
           <p className="muted" style={{ margin: "6px 0 0", fontSize: "0.86rem" }}>
-            Pulling live CoinGecko prices, 90-day trend, Solana DEX liquidity, holder checks, and DefiLlama revenue.
+            Pulling live CoinGecko prices, 90-day trend, Solana DEX liquidity, top-10 holders, and DefiLlama revenue.
           </p>
         </div>
       )}
 
       {report && !loading && (
         <>
-          {/* Editorial Lead Card */}
-          <section className="card card-navy" style={{ display: "grid", gap: 18 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
-              <div>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                  <span className="pill pill-blue">
-                    {isMainPick ? "Featured Weekly Pick" : "Additional Research Note"}
-                  </span>
-                  <span className="pill" style={{ background: "rgba(255,255,255,0.12)", color: "#ffffff", borderColor: "rgba(255,255,255,0.28)" }}>
-                    {report.asset.sector}
-                  </span>
-                  {isMainPick && featuredForecast?.stamp && (
-                    <span className="solana-stamp">
-                      <SolanaLogo size={13} />
-                      <span>Locked on Solana Mainnet</span>
-                    </span>
-                  )}
-                </div>
-
-                <h2 style={{ margin: "12px 0 6px", fontSize: "clamp(1.6rem, 4.2vw, 2.3rem)", color: "#ffffff", letterSpacing: "-0.03em" }}>
-                  Why {report.asset.name} ({report.asset.symbol.toUpperCase()}) stands out on Solana this week
-                </h2>
-                <p className="tabular" style={{ margin: 0, color: "#c5d3f0", fontSize: "0.94rem" }}>
-                  Live Price {fmtPrice(report.asset.priceUsd)} · Market Cap {fmtUsd(report.asset.marketCapUsd)}
-                  {report.evaluation.psRatio !== null ? ` · Price/Sales ${report.evaluation.psRatio.toFixed(2)}x` : ""}
-                  {report.fundamentals?.revenue30dUsd ? ` · 30d Protocol Revenue ${fmtUsd(report.fundamentals.revenue30dUsd)}` : ""}
-                </p>
-              </div>
-
-              <div style={{ display: "grid", gap: 4, justifyItems: "end" }}>
-                <span className="pill pill-blue" style={{ fontSize: "0.86rem", padding: "6px 14px" }}>
-                  {report.evaluation.verdict}
+          {/* 6-SLIDE MULTI-PAGE INVESTMENT THESIS DECK (01/06 .. 06/06) */}
+          <section style={{ display: "grid", gap: 14 }} aria-label="6-slide investment thesis deck">
+            <div
+              style={{
+                borderRadius: 22,
+                border: "2.25px solid var(--navy)",
+                boxShadow: "7px 7px 0 var(--navy)",
+                background: "var(--navy)",
+                color: "var(--paper)",
+                overflow: "hidden",
+              }}
+            >
+              {/* Slide Deck Top Bar */}
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  padding: "14px 24px",
+                  borderBottom: "1px solid rgba(255,255,255,0.14)",
+                  fontSize: "0.78rem",
+                  fontWeight: 700,
+                  letterSpacing: "0.06em",
+                }}
+              >
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  <SolanaLogo size={13} />
+                  <span>WISSEN INVESTMENT THESIS</span>
                 </span>
-                <span className="tabular" style={{ color: "#9eb8ee", fontSize: "0.82rem", fontWeight: 700 }}>
-                  5-Pillar Score: {report.evaluation.scoreOutOf5.toFixed(1)} / 5.0
+                <span style={{ color: "#9eb8ee" }}>
+                  ${report.asset.symbol.toUpperCase()} · {report.asset.sector.toUpperCase()}
                 </span>
               </div>
-            </div>
 
-            {/* Key Levels Strip */}
-            <div className="bento-4" style={{ margin: 0 }}>
-              <div style={{ background: "rgba(255,255,255,0.07)", borderRadius: 12, padding: 13, border: "1px solid rgba(255,255,255,0.16)" }}>
-                <div className="stat-label" style={{ color: "#9eb8ee" }}>Current Price</div>
-                <div className="tabular" style={{ fontSize: "1.2rem", fontWeight: 800, marginTop: 4, color: "#ffffff" }}>
-                  {fmtPrice(report.asset.priceUsd)}
-                </div>
-              </div>
-              <div style={{ background: "rgba(255,255,255,0.07)", borderRadius: 12, padding: 13, border: "1px solid rgba(255,255,255,0.16)" }}>
-                <div className="stat-label" style={{ color: "#9eb8ee" }}>Reference Goal</div>
-                <div className="tabular" style={{ fontSize: "1.2rem", fontWeight: 800, marginTop: 4, color: "#60a5fa" }}>
-                  {fmtPrice(
-                    isMainPick && featuredForecast?.payload.kind === "token"
-                      ? featuredForecast.payload.targetPriceUsd
-                      : report.evaluation.targetReferencePriceUsd,
-                  )}
-                </div>
-              </div>
-              <div style={{ background: "rgba(255,255,255,0.07)", borderRadius: 12, padding: 13, border: "1px solid rgba(255,255,255,0.16)" }}>
-                <div className="stat-label" style={{ color: "#9eb8ee" }}>Wrong If Below</div>
-                <div className="tabular" style={{ fontSize: "1.2rem", fontWeight: 800, marginTop: 4, color: "#ffffff" }}>
-                  {fmtPrice(
-                    isMainPick && featuredForecast?.payload.kind === "token"
-                      ? featuredForecast.payload.invalidationPriceUsd
-                      : report.evaluation.invalidationPriceUsd,
-                  )}
-                </div>
-              </div>
-              <div style={{ background: "rgba(255,255,255,0.07)", borderRadius: 12, padding: 13, border: "1px solid rgba(255,255,255,0.16)" }}>
-                <div className="stat-label" style={{ color: "#9eb8ee" }}>Price / Sales</div>
-                <div className="tabular" style={{ fontSize: "1.2rem", fontWeight: 800, marginTop: 4, color: "#60a5fa" }}>
-                  {report.evaluation.psRatio !== null ? `${report.evaluation.psRatio.toFixed(2)}x` : "N/A"}
-                </div>
-              </div>
-            </div>
-
-            {/* Bull & Bear Case */}
-            <div className="grid-2" style={{ margin: 0 }}>
-              <div style={{ background: "rgba(255,255,255,0.08)", borderRadius: 12, padding: 15, border: "1px solid rgba(255,255,255,0.18)" }}>
-                <div className="stat-label" style={{ color: "#9eb8ee" }}>
-                  The Opportunity (Bull Case)
-                </div>
-                <p style={{ margin: "6px 0 0", fontSize: "0.92rem", lineHeight: 1.6, color: "#ffffff" }}>
-                  {report.evaluation.bullCase}
-                </p>
-              </div>
-              <div style={{ background: "rgba(255,255,255,0.08)", borderRadius: 12, padding: 15, border: "1px solid rgba(255,255,255,0.18)" }}>
-                <div className="stat-label" style={{ color: "#9eb8ee" }}>
-                  The Risk (Bear Case)
-                </div>
-                <p style={{ margin: "6px 0 0", fontSize: "0.92rem", lineHeight: 1.6, color: "#ffffff" }}>
-                  {report.evaluation.bearCase}
-                </p>
-              </div>
-            </div>
-
-            {/* Share & Verify Actions */}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <a
-                  href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn btn-primary btn-sm"
+              {/* Sliding Viewport */}
+              <div style={{ overflow: "hidden" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    transform: `translateX(-${slideIdx * 100}%)`,
+                    transition: "transform 420ms cubic-bezier(0.22, 1, 0.36, 1)",
+                  }}
                 >
-                  <XLogo size={13} />
-                  <span>Share on X</span>
-                </a>
-                <a
-                  href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn btn-sm"
-                >
-                  <WhatsAppLogo size={14} />
-                  <span>Share on WhatsApp</span>
-                </a>
-                {isMainPick && featuredForecast && (
-                  <Link href={`/verify?id=${encodeURIComponent(featuredForecast.id)}`} className="btn btn-sm">
-                    <SolanaLogo size={13} />
-                    <span>Verify Mainnet Stamp</span>
-                  </Link>
-                )}
-                <Link href="/scorecard" className="btn btn-sm">
-                  See Scorecard →
-                </Link>
+                  {/* SLIDE 01 / 06: COVER */}
+                  <div style={{ flex: "0 0 100%", minWidth: "100%", padding: "32px 26px", minHeight: 380, display: "grid", alignContent: "center", gap: 16 }}>
+                    <div className="stat-label" style={{ color: "#60a5fa", letterSpacing: "0.1em" }}>
+                      {isMainPick ? "THIS WEEK'S FEATURED PICK" : "WEEKLY WATCHLIST NOTE"}
+                    </div>
+                    <h2 style={{ margin: 0, fontSize: "clamp(2.2rem, 6vw, 3.8rem)", lineHeight: 0.98, letterSpacing: "-0.04em", color: "#ffffff" }}>
+                      ${report.asset.symbol.toUpperCase()}
+                    </h2>
+                    <div style={{ fontSize: "clamp(1.1rem, 2.6vw, 1.45rem)", fontWeight: 700, color: "#93c5fd" }}>
+                      {report.asset.name}: {report.evaluation.verdict}
+                    </div>
+                    <p style={{ margin: 0, maxWidth: "58ch", color: "#c5d3f0", lineHeight: 1.6, fontSize: "0.96rem" }}>
+                      {report.evaluation.bullCase}
+                    </p>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
+                      <span className="pill pill-blue">{report.asset.sector.toUpperCase()}</span>
+                      <span className="pill" style={{ background: "rgba(255,255,255,0.1)", color: "#ffffff", borderColor: "rgba(255,255,255,0.28)" }}>
+                        SCORE {report.evaluation.scoreOutOf5.toFixed(1)} / 5.0
+                      </span>
+                      {report.evaluation.psRatio !== null && (
+                        <span className="pill" style={{ background: "rgba(255,255,255,0.1)", color: "#ffffff", borderColor: "rgba(255,255,255,0.28)" }}>
+                          P/S {report.evaluation.psRatio.toFixed(2)}X
+                        </span>
+                      )}
+                      {isMainPick && featuredForecast?.stamp && (
+                        <span className="pill" style={{ background: "rgba(29,78,216,0.35)", color: "#ffffff", borderColor: "#60a5fa" }}>
+                          SOLANA MAINNET STAMPED
+                        </span>
+                      )}
+                    </div>
+                    <div className="muted" style={{ fontSize: "0.78rem", color: "#8fa9de", marginTop: 6 }}>
+                      Updated {report.generatedAt.slice(0, 10)} · Live data from CoinGecko API &amp; DefiLlama.
+                    </div>
+                  </div>
+
+                  {/* SLIDE 02 / 06: SNAPSHOT & TRAILING MULTIPLES */}
+                  <div style={{ flex: "0 0 100%", minWidth: "100%", padding: "28px 26px", minHeight: 380, display: "grid", alignContent: "center", gap: 16 }}>
+                    <div>
+                      <div className="stat-label" style={{ color: "#60a5fa" }}>SNAPSHOT &amp; MULTIPLES</div>
+                      <h3 style={{ margin: "4px 0 0", fontSize: "clamp(1.3rem, 3.2vw, 1.8rem)", color: "#ffffff" }}>
+                        {report.evaluation.psRatio !== null && report.evaluation.psRatio < 5
+                          ? "Real revenue at a value multiple."
+                          : "Market size, float, and multi-month trend."}
+                      </h3>
+                    </div>
+
+                    <div className="grid-3" style={{ margin: 0, gap: 10 }}>
+                      {[
+                        { label: "Live Price", value: fmtPrice(report.asset.priceUsd) },
+                        { label: "Market Cap", value: fmtUsd(report.asset.marketCapUsd) },
+                        { label: "Circulating Float", value: report.evaluation.circulatingPct !== null ? `${report.evaluation.circulatingPct.toFixed(1)}%` : "n/a" },
+                        { label: "7-Day Return", value: fmtPct(report.asset.change7dPct) },
+                        { label: "30-Day Return", value: fmtPct(report.asset.change30dPct) },
+                        { label: "90-Day Return", value: fmtPct(report.asset.change90dPct) },
+                      ].map((m) => (
+                        <div key={m.label} style={{ background: "rgba(255,255,255,0.07)", borderRadius: 12, padding: "12px 14px", border: "1px solid rgba(255,255,255,0.16)" }}>
+                          <div className="tabular" style={{ fontSize: "1.2rem", fontWeight: 800, color: "#ffffff" }}>{m.value}</div>
+                          <div style={{ fontSize: "0.74rem", color: "#9eb8ee", marginTop: 2 }}>{m.label}</div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div style={{ background: "rgba(29,78,216,0.22)", borderLeft: "4px solid #60a5fa", borderRadius: 12, padding: "14px 16px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12 }}>
+                      <div>
+                        <div className="stat-label" style={{ color: "#93c5fd" }}>30d Protocol Revenue</div>
+                        <div className="tabular" style={{ fontSize: "1.15rem", fontWeight: 800, color: "#ffffff", marginTop: 2 }}>
+                          {fmtUsd(report.fundamentals?.revenue30dUsd ?? null)}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="stat-label" style={{ color: "#93c5fd" }}>Annualized Revenue</div>
+                        <div className="tabular" style={{ fontSize: "1.15rem", fontWeight: 800, color: "#ffffff", marginTop: 2 }}>
+                          {fmtUsd(report.fundamentals?.annualizedRevenueUsd ?? null)}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="stat-label" style={{ color: "#93c5fd" }}>Price / Sales (P/S)</div>
+                        <div className="tabular" style={{ fontSize: "1.15rem", fontWeight: 800, color: "#60a5fa", marginTop: 2 }}>
+                          {report.evaluation.psRatio !== null ? `${report.evaluation.psRatio.toFixed(2)}x` : "n/a"}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* SLIDE 03 / 06: BIG PICTURE + STOCK & FLOW */}
+                  <div style={{ flex: "0 0 100%", minWidth: "100%", padding: "28px 26px", minHeight: 380, display: "grid", alignContent: "center", gap: 16 }}>
+                    <div>
+                      <div className="stat-label" style={{ color: "#60a5fa" }}>THE BIG PICTURE &amp; STOCK / FLOW</div>
+                      <h3 style={{ margin: "4px 0 0", fontSize: "clamp(1.3rem, 3.2vw, 1.8rem)", color: "#ffffff" }}>
+                        {report.evaluation.pillars[1].headline}
+                      </h3>
+                    </div>
+
+                    <div style={{ display: "grid", gap: 10 }}>
+                      {[
+                        ...report.evaluation.pillars[0].metrics.slice(0, 2),
+                        ...report.evaluation.pillars[1].metrics.slice(0, 3),
+                      ].map((m) => (
+                        <div key={m.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "rgba(255,255,255,0.06)", borderLeft: "3px solid #60a5fa", borderRadius: 10, padding: "10px 14px" }}>
+                          <span style={{ color: "#c5d3f0", fontSize: "0.86rem" }}>{m.label}</span>
+                          <strong className="tabular" style={{ color: "#ffffff", fontSize: "1.02rem" }}>{m.value}</strong>
+                        </div>
+                      ))}
+                    </div>
+
+                    <p style={{ margin: 0, color: "#9eb8ee", fontSize: "0.84rem", lineHeight: 1.55 }}>
+                      {report.evaluation.pillars[1].explanation}
+                    </p>
+                  </div>
+
+                  {/* SLIDE 04 / 06: RELATIVE STRENGTH VS SOLANA */}
+                  <div style={{ flex: "0 0 100%", minWidth: "100%", padding: "28px 26px", minHeight: 380, display: "grid", alignContent: "center", gap: 16 }}>
+                    <div>
+                      <div className="stat-label" style={{ color: "#60a5fa" }}>ECOSYSTEM &amp; RELATIVE STRENGTH</div>
+                      <h3 style={{ margin: "4px 0 0", fontSize: "clamp(1.3rem, 3.2vw, 1.8rem)", color: "#ffffff" }}>
+                        {report.evaluation.pillars[3].headline}
+                      </h3>
+                    </div>
+
+                    <div className="grid-2" style={{ margin: 0, gap: 12 }}>
+                      {report.evaluation.pillars[3].metrics.map((m) => (
+                        <div key={m.label} style={{ background: "rgba(255,255,255,0.07)", borderRadius: 12, padding: 14, border: "1px solid rgba(255,255,255,0.16)" }}>
+                          <div style={{ fontSize: "0.75rem", color: "#9eb8ee" }}>{m.label}</div>
+                          <div className="tabular" style={{ fontSize: "1.25rem", fontWeight: 800, color: "#ffffff", marginTop: 4 }}>{m.value}</div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <p style={{ margin: 0, color: "#c5d3f0", fontSize: "0.9rem", lineHeight: 1.6 }}>
+                      {report.evaluation.pillars[3].explanation}
+                    </p>
+                  </div>
+
+                  {/* SLIDE 05 / 06: SUPPLY, UNLOCKS & SAFETY RISKS */}
+                  <div style={{ flex: "0 0 100%", minWidth: "100%", padding: "28px 26px", minHeight: 380, display: "grid", alignContent: "center", gap: 16 }}>
+                    <div>
+                      <div className="stat-label" style={{ color: "#60a5fa" }}>SUPPLY &amp; RISK CHECK</div>
+                      <h3 style={{ margin: "4px 0 0", fontSize: "clamp(1.3rem, 3.2vw, 1.8rem)", color: "#ffffff" }}>
+                        {report.evaluation.pillars[4].headline}
+                      </h3>
+                    </div>
+
+                    <div className="grid-2" style={{ margin: 0, gap: 10 }}>
+                      {report.evaluation.pillars[4].metrics.map((m) => (
+                        <div key={m.label} style={{ background: "rgba(255,255,255,0.07)", borderRadius: 12, padding: 13, border: "1px solid rgba(255,255,255,0.16)" }}>
+                          <div style={{ fontSize: "0.74rem", color: "#9eb8ee" }}>{m.label}</div>
+                          <div className="tabular" style={{ fontSize: "1.12rem", fontWeight: 800, color: "#ffffff", marginTop: 4 }}>{m.value}</div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div style={{ background: "rgba(255,255,255,0.08)", borderLeft: "4px solid #93c5fd", borderRadius: 12, padding: "14px 16px" }}>
+                      <div className="stat-label" style={{ color: "#93c5fd" }}>BEAR CASE &amp; DOWNSIDE RISK</div>
+                      <p style={{ margin: "6px 0 0", color: "#ffffff", fontSize: "0.9rem", lineHeight: 1.55 }}>
+                        {report.evaluation.bearCase}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* SLIDE 06 / 06: THE VERDICT & KEY LEVELS */}
+                  <div style={{ flex: "0 0 100%", minWidth: "100%", padding: "28px 26px", minHeight: 380, display: "grid", alignContent: "center", gap: 16 }}>
+                    <div>
+                      <div className="stat-label" style={{ color: "#60a5fa" }}>THE VERDICT &amp; KEY LEVELS</div>
+                      <h3 style={{ margin: "4px 0 0", fontSize: "clamp(1.35rem, 3.4vw, 1.9rem)", color: "#ffffff" }}>
+                        {report.evaluation.verdict} ({report.evaluation.scoreOutOf5.toFixed(1)} / 5.0)
+                      </h3>
+                    </div>
+
+                    <div className="grid-3" style={{ margin: 0, gap: 10 }}>
+                      <div style={{ background: "rgba(255,255,255,0.07)", borderRadius: 12, padding: 14, border: "1px solid rgba(255,255,255,0.16)" }}>
+                        <div style={{ fontSize: "0.74rem", color: "#9eb8ee" }}>Current Price</div>
+                        <div className="tabular" style={{ fontSize: "1.25rem", fontWeight: 800, color: "#ffffff", marginTop: 4 }}>
+                          {fmtPrice(report.asset.priceUsd)}
+                        </div>
+                      </div>
+                      <div style={{ background: "rgba(29,78,216,0.28)", borderRadius: 12, padding: 14, border: "1.5px solid #60a5fa" }}>
+                        <div style={{ fontSize: "0.74rem", color: "#93c5fd" }}>Reference Goal</div>
+                        <div className="tabular" style={{ fontSize: "1.25rem", fontWeight: 800, color: "#ffffff", marginTop: 4 }}>
+                          {fmtPrice(goalPrice)}
+                        </div>
+                      </div>
+                      <div style={{ background: "rgba(255,255,255,0.07)", borderRadius: 12, padding: 14, border: "1px solid rgba(255,255,255,0.16)" }}>
+                        <div style={{ fontSize: "0.74rem", color: "#9eb8ee" }}>Wrong If Below</div>
+                        <div className="tabular" style={{ fontSize: "1.25rem", fontWeight: 800, color: "#ffffff", marginTop: 4 }}>
+                          {fmtPrice(wrongBelow)}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
+                      <a
+                        href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="btn btn-primary btn-sm"
+                      >
+                        <XLogo size={13} />
+                        <span>Share Thesis on X</span>
+                      </a>
+                      <a
+                        href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="btn btn-sm"
+                      >
+                        <WhatsAppLogo size={14} />
+                        <span>Share on WhatsApp</span>
+                      </a>
+                      {isMainPick && featuredForecast && (
+                        <Link href={`/verify?id=${encodeURIComponent(featuredForecast.id)}`} className="btn btn-sm">
+                          <SolanaLogo size={13} />
+                          <span>Verify Mainnet Proof</span>
+                        </Link>
+                      )}
+                    </div>
+                    <div style={{ fontSize: "0.76rem", color: "#9eb8ee" }}>{report.evaluation.disclaimer}</div>
+                  </div>
+                </div>
               </div>
-              <span style={{ fontSize: "0.76rem", color: "#9eb8ee" }}>{report.evaluation.disclaimer}</span>
+
+              {/* Slide Deck Bottom Bar */}
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  padding: "12px 24px",
+                  borderTop: "1px solid rgba(255,255,255,0.14)",
+                  fontSize: "0.78rem",
+                  color: "#9eb8ee",
+                }}
+              >
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <CoinGeckoLogo size={14} />
+                  <span>Data by CoinGecko API &amp; DefiLlama</span>
+                </span>
+                <strong className="tabular" style={{ color: "#ffffff" }}>
+                  0{slideIdx + 1} / 0{totalSlides}
+                </strong>
+              </div>
+            </div>
+
+            {/* Slide Navigation Controls */}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                {Array.from({ length: totalSlides }, (_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    aria-label={`Slide ${i + 1} of ${totalSlides}`}
+                    onClick={() => setSlideIdx(i)}
+                    style={{
+                      width: slideIdx === i ? 28 : 10,
+                      height: 10,
+                      borderRadius: 999,
+                      border: "1.5px solid var(--navy)",
+                      background: slideIdx === i ? "var(--blue)" : "#ffffff",
+                      cursor: "pointer",
+                      padding: 0,
+                      transition: "width 160ms ease",
+                    }}
+                  />
+                ))}
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button type="button" className="btn btn-sm" onClick={() => goSlide(slideIdx - 1)}>
+                  ← Prev Slide
+                </button>
+                <button type="button" className="btn btn-sm btn-primary" onClick={() => goSlide(slideIdx + 1)}>
+                  Next Slide →
+                </button>
+              </div>
             </div>
           </section>
 
-          {/* The 5-Pillar Research Report */}
+          {/* FULL WRITTEN 5-PILLAR BREAKDOWN UNDERNEATH */}
           <section style={{ display: "grid", gap: 16 }}>
             <div>
-              <span className="pill">Full 5-Pillar Breakdown</span>
+              <span className="pill">Full Breakdown</span>
               <h2 style={{ margin: "8px 0 0", fontSize: "clamp(1.35rem, 3.6vw, 1.8rem)", letterSpacing: "-0.03em" }}>
                 How we reached this thesis
               </h2>
@@ -254,19 +453,17 @@ export function ThesisClient({
 
             {report.evaluation.pillars.map((pillar) => (
               <article key={pillar.number} className="card" style={{ display: "grid", gap: 14 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 10 }}>
-                  <div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                      <span className="pill pill-navy">Pillar {pillar.number}</span>
-                      <PillarPill status={pillar.status} />
-                    </div>
-                    <h3 style={{ margin: "8px 0 2px", fontSize: "1.22rem", letterSpacing: "-0.02em" }}>
-                      {pillar.title}
-                    </h3>
-                    <p className="muted" style={{ margin: 0, fontSize: "0.86rem", fontWeight: 600 }}>
-                      {pillar.plainQuestion}
-                    </p>
-                  </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  <span className="pill pill-navy">Pillar {pillar.number}</span>
+                  <PillarPill status={pillar.status} />
+                </div>
+                <div>
+                  <h3 style={{ margin: "0 0 2px", fontSize: "1.2rem", letterSpacing: "-0.02em" }}>
+                    {pillar.title}
+                  </h3>
+                  <p className="muted" style={{ margin: 0, fontSize: "0.86rem", fontWeight: 600 }}>
+                    {pillar.plainQuestion}
+                  </p>
                 </div>
 
                 <div className="code-box" style={{ fontFamily: "inherit", background: "var(--blue-tint)", borderColor: "var(--blue)" }}>
@@ -280,7 +477,7 @@ export function ThesisClient({
                   {pillar.metrics.map((m) => (
                     <div key={m.label} className="code-box">
                       <div className="stat-label">{m.label}</div>
-                      <div className="tabular" style={{ fontSize: "1.05rem", fontWeight: 800, marginTop: 4, color: "var(--navy)" }}>
+                      <div className="tabular" style={{ fontSize: "1.02rem", fontWeight: 800, marginTop: 4, color: "var(--navy)" }}>
                         {m.value}
                       </div>
                     </div>
@@ -301,13 +498,13 @@ export function ThesisClient({
         </>
       )}
 
-      {/* Secondary archive / also covered this week (tucked cleanly at the bottom) */}
+      {/* Weekly Watchlist (rotates each week with the leading Solana sector) */}
       <section className="card card-tint" style={{ display: "grid", gap: 12 }}>
         <div>
-          <div className="stat-label">Also Covered in Wissen&apos;s Weekly Watchlist</div>
+          <div className="stat-label">Also Covered in This Week&apos;s Watchlist (Rotates Weekly)</div>
           <p className="muted" style={{ margin: "4px 0 0", fontSize: "0.86rem" }}>
-            Want to compare this week&apos;s main pick against other top Solana coins or tokenized stocks? Tap any note
-            below to read its 5-pillar report.
+            Each week this watchlist updates alongside Solana&apos;s leading sector. Tap any coin or tokenized stock
+            below to view its 6-slide thesis deck.
           </p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { SpotlightsResult } from "@/lib/modules/spotlights";
+import { WhatsAppLogo, XLogo } from "./BrandLogos";
 import { SourceDrilldown } from "./SourceBadge";
 
 const fmtUsd = (n: number) =>
@@ -30,20 +31,29 @@ export function SpotlightsClient({ initial }: { initial: SpotlightsResult | null
     }
   }
 
+  useEffect(() => {
+    if (!initial || !initial.spotlights.length) {
+      void loadLive(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   if (!data || !data.spotlights.length) {
     return (
       <div className="card" style={{ display: "grid", gap: 12 }}>
         <span className="pill pill-blue" style={{ justifySelf: "start" }}>
           Live CoinGecko Feed
         </span>
-        <h3 style={{ margin: 0 }}>Load today&apos;s two Solana spotlights</h3>
+        <h3 style={{ margin: 0 }}>
+          {loading ? "Loading today's two Solana spotlights..." : "Load today's two Solana spotlights"}
+        </h3>
         <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
-          Wissen pulls fresh liquidity, holder distribution, and safety checks straight from CoinGecko. Click below to
-          load today&apos;s two picks (takes ~15 seconds).
+          Wissen checks CoinGecko market data, Solana DEX liquidity, holder distribution, token safety flags, and live
+          news catalysts for today&apos;s two spotlight picks (takes ~15 seconds).
         </p>
         <div>
           <button type="button" className="btn btn-primary" onClick={() => loadLive(false)} disabled={loading}>
-            {loading ? "Loading live spotlights…" : "Load Today's Spotlights"}
+            {loading ? "Loading live spotlights..." : "Load Today's Spotlights"}
           </button>
         </div>
         {error && (
@@ -57,14 +67,19 @@ export function SpotlightsClient({ initial }: { initial: SpotlightsResult | null
 
   return (
     <div style={{ display: "grid", gap: 20 }}>
-      <div className="card card-tint" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+      <div
+        className="card card-tint"
+        style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}
+      >
         <div>
           <div className="stat-label">Spotlight Date</div>
-          <strong className="tabular">{data.date}</strong> · Leading sectors:{" "}
-          <strong>{data.leadingSectors.join(" & ")}</strong>
+          <strong className="tabular" style={{ fontSize: "1.05rem" }}>
+            {data.date}
+          </strong>{" "}
+          · Leading sectors: <strong>{data.leadingSectors.join(" & ")}</strong>
         </div>
         <button type="button" className="btn btn-sm btn-primary" onClick={() => loadLive(true)} disabled={loading}>
-          {loading ? "Refreshing…" : "Refresh Live Picks"}
+          {loading ? "Refreshing..." : "Refresh Live Picks"}
         </button>
       </div>
 
@@ -77,12 +92,17 @@ export function SpotlightsClient({ initial }: { initial: SpotlightsResult | null
       <div className="grid-2" style={{ margin: 0 }}>
         {data.spotlights.map((sp) => {
           const up = sp.change7dPct >= 0;
+          const shareText = `Altcoin Spotlight (${sp.date}): $${sp.symbol.toUpperCase()} (${sp.name}) is ${up ? "up" : "down"} ${Math.abs(sp.change7dPct).toFixed(1)}% over 7d at ${fmtPrice(sp.priceUsd)} with ${fmtUsd(sp.solanaVolume24hUsd)} 24h Solana volume. ${sp.catalysts?.bullets?.[0] ?? ""} Research only, not financial advice. Data by CoinGecko API.`;
+          const xUrl = `https://x.com/intent/tweet?text=${encodeURIComponent(shareText)}`;
+          const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+
           return (
             <article key={sp.id} className="card card-lift" style={{ display: "grid", gap: 16 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                   <span className="pill pill-navy">Pick #{sp.slot}</span>
                   <span className="pill pill-blue">{sp.sector}</span>
+                  <span className="pill tabular">{sp.date}</span>
                 </div>
                 <span className={`status-badge ${up ? "status-hit" : "status-miss"} tabular`} style={{ fontSize: "0.75rem" }}>
                   <span>{up ? "▲" : "▼"}</span>
@@ -132,28 +152,66 @@ export function SpotlightsClient({ initial }: { initial: SpotlightsResult | null
                 </div>
               </div>
 
+              {/* Key Catalysts / Key Things to Know */}
+              {sp.catalysts && (
+                <div className="card-tint" style={{ padding: "14px 16px", borderRadius: 12, border: "1px solid rgba(11, 31, 75, 0.14)", display: "grid", gap: 10 }}>
+                  <div className="stat-label" style={{ color: "var(--blue)" }}>
+                    {sp.catalysts.hasAnnouncement ? "Why It Is Moving (CoinGecko Catalysts)" : "Why It Is On Today's Board"}
+                  </div>
+                  <div style={{ fontWeight: 700, fontSize: "0.9rem", lineHeight: 1.45 }}>{sp.catalysts.headline}</div>
+                  <ul style={{ margin: 0, paddingLeft: 0, listStyle: "none", display: "grid", gap: 6, fontSize: "0.87rem", lineHeight: 1.5 }}>
+                    {sp.catalysts.bullets.map((b) => (
+                      <li key={b} style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+                        <span style={{ color: "var(--blue)", fontWeight: 800 }}>-&gt;</span>
+                        <span>{b}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {sp.catalysts.newsLinks.length > 0 && (
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", paddingTop: 2 }}>
+                      {sp.catalysts.newsLinks.map((nl) => (
+                        <a
+                          key={nl.url}
+                          href={nl.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="pill"
+                          style={{ textDecoration: "none", fontSize: "0.74rem" }}
+                        >
+                          {nl.sourceName} ↗
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                  <p className="muted" style={{ margin: 0, fontSize: "0.84rem", lineHeight: 1.5 }}>
+                    {sp.catalysts.whatItIs}
+                  </p>
+                  <p style={{ margin: 0, fontSize: "0.83rem", lineHeight: 1.5, color: "var(--navy)" }}>
+                    <strong>{sp.catalysts.riskSummary}</strong>
+                  </p>
+                </div>
+              )}
+
               <div>
                 <div className="stat-label" style={{ marginBottom: 6 }}>
                   Safety Checks Passed
                 </div>
-                <ul style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 4, fontSize: "0.88rem" }}>
+                <ul style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 4, fontSize: "0.86rem" }}>
                   {sp.checksPassed.map((c) => (
                     <li key={c}>{c}</li>
                   ))}
                 </ul>
               </div>
 
-              <div>
-                <div className="stat-label" style={{ marginBottom: 6 }}>
-                  Risk Notes
-                </div>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  {sp.security.riskFlags.map((f) => (
-                    <span key={f} className="pill">
-                      {f}
-                    </span>
-                  ))}
-                </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                <a href={xUrl} target="_blank" rel="noreferrer" className="btn btn-sm btn-primary">
+                  <XLogo size={13} />
+                  <span>Share on X</span>
+                </a>
+                <a href={waUrl} target="_blank" rel="noreferrer" className="btn btn-sm">
+                  <WhatsAppLogo size={13} />
+                  <span>WhatsApp</span>
+                </a>
               </div>
 
               <p className="muted" style={{ margin: 0, fontSize: "0.78rem" }}>

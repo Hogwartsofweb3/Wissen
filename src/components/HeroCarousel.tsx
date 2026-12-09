@@ -267,32 +267,33 @@ export function HeroCarousel({
         </div>
       </div>
 
-      {/* Carousel Controls Bar */}
+      {/* Minimal Carousel Controls: clean dots + Prev/Next (no cluttered numbered labels) */}
       <div
         style={{
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          flexWrap: "wrap",
           gap: 10,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           {slides.map((s, i) => (
             <button
               key={s.href}
               type="button"
               onClick={() => go(i)}
               aria-label={`Slide ${i + 1}: ${s.eyebrow}`}
-              className={`btn btn-sm${i === index ? " btn-navy" : ""}`}
               style={{
-                minHeight: 32,
-                padding: "4px 10px",
-                fontSize: "0.75rem",
+                width: i === index ? 28 : 10,
+                height: 10,
+                borderRadius: 999,
+                border: "1.5px solid var(--navy)",
+                background: i === index ? "var(--blue)" : "#ffffff",
+                cursor: "pointer",
+                padding: 0,
+                transition: "width 180ms ease, background 180ms ease",
               }}
-            >
-              {i + 1}. {s.eyebrow.replace("This Week's ", "").replace("Weekly Research ", "")}
-            </button>
+            />
           ))}
         </div>
 

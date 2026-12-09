@@ -135,6 +135,7 @@ export function ScorecardClient({
   const [filterStatus, setFilterStatus] = useState<"All" | ForecastStatus>("All");
   const [filterKind, setFilterKind] = useState<"all" | "token" | "sector">("all");
   const [personalOnly, setPersonalOnly] = useState(false);
+  const [showWalletPanel, setShowWalletPanel] = useState(false);
 
   // Wallet-connected personal scorecard state (SPEC Section 10 stretch)
   const [walletAddr, setWalletAddr] = useState<string | null>(null);
@@ -269,124 +270,53 @@ export function ScorecardClient({
 
   return (
     <div>
-      {/* Wallet-Connected Personal Scorecard bar (SPEC Section 10 stretch) */}
-      <section className="card card-tint" style={{ marginTop: 22, display: "grid", gap: 12 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
-          <div>
-            <div className="stat-label">Personal Scorecard · Solana Wallet Sync</div>
-            {walletAddr ? (
-              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
-                <span className="mono" style={{ fontWeight: 700, fontSize: "0.86rem" }}>
-                  {walletAddr.slice(0, 6)}…{walletAddr.slice(-6)}
-                </span>
-                <span className="pill pill-blue tabular">{followedIds.length} followed</span>
-                {onChainSynced && <span className="pill">Synced on-chain Memos</span>}
-              </div>
-            ) : (
-              <p className="muted" style={{ margin: "4px 0 0", fontSize: "0.86rem" }}>
-                Connect Phantom / Solflare (or watch any Solana address) to build your personal watchlist and sync
-                Blink follow Memos.
-              </p>
-            )}
-          </div>
-
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {walletAddr ? (
-              <>
-                <button
-                  type="button"
-                  className={`btn btn-sm${personalOnly ? " btn-primary" : ""}`}
-                  onClick={() => setPersonalOnly((v) => !v)}
-                >
-                  {personalOnly ? "Showing Personal Watchlist ✓" : "View Personal Watchlist"}
-                </button>
-                <button type="button" className="btn btn-sm" onClick={disconnectWallet}>
-                  Disconnect
-                </button>
-              </>
-            ) : (
-              <button type="button" className="btn btn-sm btn-navy" onClick={connectBrowserWallet}>
-                Connect Solana Wallet
-              </button>
-            )}
-          </div>
-        </div>
-
-        {!walletAddr && (
-          <form onSubmit={applyWatchAddress} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <input
-              className="input mono"
-              style={{ flex: "1 1 280px", padding: "8px 12px", fontSize: "0.82rem" }}
-              placeholder="Or paste any Solana wallet address to preview Personal Scorecard..."
-              value={watchInput}
-              onChange={(e) => setWatchInput(e.target.value)}
-            />
-            <button type="submit" className="btn btn-sm">
-              Watch Address
-            </button>
-          </form>
-        )}
-
-        {walletError && (
-          <p style={{ margin: 0, fontSize: "0.82rem", fontWeight: 700, color: "var(--navy)" }}>{walletError}</p>
-        )}
-      </section>
-
-      {/* Bento summary strip */}
-      <section className="bento-4" aria-label="Scorecard summary">
+      {/* Calm 3-stat summary strip */}
+      <section className="grid-3" style={{ marginTop: 20 }} aria-label="Scorecard summary">
         <div className="card card-navy">
           <div className="stat-label" style={{ color: "#9eb8ee" }}>
-            {personalOnly ? "Personal Hit Rate" : "Hit Rate (Finalized)"}
+            {personalOnly ? "Personal Hit Rate" : "Track Record"}
           </div>
           <div className="stat-value tabular">
-            {activeSummary.hitRatePct === null ? "Pending" : `${activeSummary.hitRatePct.toFixed(1)}%`}
+            {activeSummary.hitRatePct === null ? `${activeSummary.open} Open` : `${activeSummary.hitRatePct.toFixed(1)}%`}
           </div>
-          <p className="muted" style={{ margin: "6px 0 0", fontSize: "0.82rem" }}>
+          <p className="muted" style={{ margin: "6px 0 0", fontSize: "0.82rem", color: "#c9d9f7" }}>
             {activeSummary.hits} Hit · {activeSummary.misses} Miss · {activeSummary.open} Open
           </p>
         </div>
 
-        <div className="card">
-          <div className="stat-label">{personalOnly ? "Followed Calls" : "Logged Forecasts"}</div>
-          <div className="stat-value tabular">{activeSummary.total}</div>
-          <p className="muted" style={{ margin: "6px 0 0", fontSize: "0.82rem" }}>
-            Immutable canonical JSON records
-          </p>
-        </div>
-
         <div className="card card-tint">
-          <div className="stat-label">Solana Memo Stamps</div>
+          <div className="stat-label">Solana Mainnet Stamps</div>
           <div className="stat-value tabular">
             {activeSummary.stamped} / {activeSummary.total}
           </div>
           <p className="muted" style={{ margin: "6px 0 0", fontSize: "0.82rem" }}>
-            Cryptographically verifiable on-chain
+            Locked on-chain before results play out
           </p>
         </div>
 
         <div className="card">
-          <div className="stat-label">Rule 5 Guarantee</div>
-          <div className="stat-value" style={{ fontSize: "1.3rem", marginTop: 10 }}>
+          <div className="stat-label">Accountability Rule</div>
+          <div className="stat-value" style={{ fontSize: "1.35rem", marginTop: 10 }}>
             Never edited.
           </div>
           <p className="muted" style={{ margin: "6px 0 0", fontSize: "0.82rem" }}>
-            Only scored against fresh CoinGecko data
+            Scored automatically against live CoinGecko prices
           </p>
         </div>
       </section>
 
-      {/* Filter bar */}
+      {/* Clean single-row filter + action bar */}
       <div
         style={{
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
           flexWrap: "wrap",
-          gap: 12,
-          margin: "24px 0 18px",
+          gap: 10,
+          margin: "22px 0 18px",
         }}
       >
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {(["All", "Hit", "Miss", "Open"] as const).map((st) => (
             <button
               key={st}
@@ -397,27 +327,11 @@ export function ScorecardClient({
               {st}
             </button>
           ))}
-        </div>
-
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-          <button
-            type="button"
-            className="btn btn-sm btn-primary"
-            onClick={refreshLiveReality}
-            disabled={checkingLive}
-          >
-            {checkingLive ? "Checking live prices…" : "Refresh Live Reality"}
-          </button>
-          {liveCheckedAt && (
-            <span className="muted tabular" style={{ fontSize: "0.75rem" }}>
-              Checked {new Date(liveCheckedAt).toLocaleTimeString()}
-            </span>
-          )}
           {(
             [
               ["all", "All types"],
-              ["token", "Token calls"],
-              ["sector", "Sector calls"],
+              ["token", "Coins"],
+              ["sector", "Sectors"],
             ] as const
           ).map(([k, label]) => (
             <button
@@ -430,7 +344,94 @@ export function ScorecardClient({
             </button>
           ))}
         </div>
+
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <button
+            type="button"
+            className="btn btn-sm btn-primary"
+            onClick={refreshLiveReality}
+            disabled={checkingLive}
+          >
+            {checkingLive ? "Checking live prices..." : "Refresh Live Reality"}
+          </button>
+          <button
+            type="button"
+            className={`btn btn-sm${showWalletPanel || walletAddr ? " btn-navy" : ""}`}
+            onClick={() => setShowWalletPanel((v) => !v)}
+          >
+            {walletAddr ? `Watchlist (${followedIds.length})` : "Personal Watchlist"}
+          </button>
+          {liveCheckedAt && (
+            <span className="muted tabular" style={{ fontSize: "0.74rem" }}>
+              Updated {new Date(liveCheckedAt).toLocaleTimeString()}
+            </span>
+          )}
+        </div>
       </div>
+
+      {/* Collapsible Personal Wallet Watchlist */}
+      {showWalletPanel && (
+        <section className="card card-tint" style={{ marginBottom: 20, display: "grid", gap: 12 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+            <div>
+              <div className="stat-label">Personal Watchlist · Solana Wallet Sync</div>
+              {walletAddr ? (
+                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
+                  <span className="mono" style={{ fontWeight: 700, fontSize: "0.86rem" }}>
+                    {walletAddr.slice(0, 6)}...{walletAddr.slice(-6)}
+                  </span>
+                  <span className="pill pill-blue tabular">{followedIds.length} followed</span>
+                  {onChainSynced && <span className="pill">Synced on-chain Memos</span>}
+                </div>
+              ) : (
+                <p className="muted" style={{ margin: "4px 0 0", fontSize: "0.86rem" }}>
+                  Connect Phantom or Solflare (or watch any Solana address) to follow specific calls.
+                </p>
+              )}
+            </div>
+
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {walletAddr ? (
+                <>
+                  <button
+                    type="button"
+                    className={`btn btn-sm${personalOnly ? " btn-primary" : ""}`}
+                    onClick={() => setPersonalOnly((v) => !v)}
+                  >
+                    {personalOnly ? "Showing Watchlist ✓" : "Filter to Watchlist"}
+                  </button>
+                  <button type="button" className="btn btn-sm" onClick={disconnectWallet}>
+                    Disconnect
+                  </button>
+                </>
+              ) : (
+                <button type="button" className="btn btn-sm btn-navy" onClick={connectBrowserWallet}>
+                  Connect Solana Wallet
+                </button>
+              )}
+            </div>
+          </div>
+
+          {!walletAddr && (
+            <form onSubmit={applyWatchAddress} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <input
+                className="input mono"
+                style={{ flex: "1 1 280px", padding: "8px 12px", fontSize: "0.82rem" }}
+                placeholder="Or paste any Solana wallet address..."
+                value={watchInput}
+                onChange={(e) => setWatchInput(e.target.value)}
+              />
+              <button type="submit" className="btn btn-sm">
+                Watch Address
+              </button>
+            </form>
+          )}
+
+          {walletError && (
+            <p style={{ margin: 0, fontSize: "0.82rem", fontWeight: 700, color: "var(--navy)" }}>{walletError}</p>
+          )}
+        </section>
+      )}
 
       {/* Forecast list */}
       {visible.length === 0 ? (
@@ -440,7 +441,7 @@ export function ScorecardClient({
           </h3>
           <p className="muted" style={{ margin: 0 }}>
             {personalOnly
-              ? "Switch off Personal Watchlist and click Follow on any call to track it here."
+              ? "Switch off Watchlist filter and click Follow on any call to track it here."
               : "Forecasts appear here as soon as they are logged and stamped on Solana."}
           </p>
         </div>
@@ -453,27 +454,24 @@ export function ScorecardClient({
             const isFollowed = followedSet.has(rec.id);
 
             return (
-              <article key={rec.id} className="card card-lift">
-                {/* Header row */}
+              <article key={rec.id} className="card card-lift" style={{ display: "grid", gap: 14 }}>
+                {/* Calm Header row */}
                 <div
                   style={{
                     display: "flex",
                     justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    gap: 12,
+                    alignItems: "center",
+                    gap: 10,
                     flexWrap: "wrap",
                   }}
                 >
-                  <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                     <StatusPill status={st} />
                     <span className="pill">{p.sector}</span>
-                    <span className="pill pill-blue">{p.kind === "token" ? "Token Thesis" : "Sector Rotation Call"}</span>
-                    <Link href={`/scorecard/${encodeURIComponent(rec.id)}`} className="mono" style={{ fontSize: "0.78rem", fontWeight: 700 }}>
-                      {rec.id}
-                    </Link>
+                    <span className="pill pill-blue">{p.kind === "token" ? "Coin Call" : "Sector Call"}</span>
                   </div>
 
-                  <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                     {walletAddr && (
                       <button
                         type="button"
@@ -497,20 +495,19 @@ export function ScorecardClient({
                   </div>
                 </div>
 
-                {/* Title & levels */}
+                {/* Title & Expectation vs Reality */}
                 {p.kind === "token" ? (
-                  <div style={{ marginTop: 16 }}>
-                    <h2 style={{ margin: "0 0 6px", fontSize: "1.45rem", letterSpacing: "-0.02em" }}>
+                  <div style={{ display: "grid", gap: 14 }}>
+                    <h2 style={{ margin: 0, fontSize: "1.4rem", letterSpacing: "-0.02em" }}>
                       <Link href={`/scorecard/${encodeURIComponent(rec.id)}`} style={{ color: "var(--navy)" }}>
                         {p.tokenName} ({p.symbol.toUpperCase()})
                       </Link>{" "}
-                      <span className="muted" style={{ fontWeight: 500, fontSize: "1rem" }}>
-                        · {p.direction} thesis · {p.horizonDays}d horizon
+                      <span className="muted" style={{ fontWeight: 500, fontSize: "0.96rem" }}>
+                        · {p.horizonDays}-day window
                       </span>
                     </h2>
 
-                    {/* Dedicated Expectation vs Reality side-by-side box */}
-                    <div className="grid-2" style={{ margin: "14px 0" }}>
+                    <div className="grid-2" style={{ margin: 0 }}>
                       <div className="code-box" style={{ fontFamily: "inherit", display: "grid", gap: 6 }}>
                         <div className="stat-label">Expectation (Locked on Solana)</div>
                         <div className="tabular" style={{ fontSize: "1.02rem", fontWeight: 800, color: "var(--navy)" }}>
@@ -521,7 +518,16 @@ export function ScorecardClient({
                         </div>
                       </div>
 
-                      <div className="code-box" style={{ fontFamily: "inherit", display: "grid", gap: 6, background: "var(--blue-tint)", borderColor: "var(--blue)" }}>
+                      <div
+                        className="code-box"
+                        style={{
+                          fontFamily: "inherit",
+                          display: "grid",
+                          gap: 6,
+                          background: "var(--blue-tint)",
+                          borderColor: "var(--blue)",
+                        }}
+                      >
                         <div className="stat-label" style={{ color: "var(--blue)" }}>
                           Reality (Live CoinGecko Price)
                         </div>
@@ -533,7 +539,7 @@ export function ScorecardClient({
                         </div>
                         <div className="muted" style={{ fontSize: "0.82rem" }}>
                           Verdict: <strong style={{ color: "var(--navy)" }}>{st}</strong>
-                          {activeScore ? ` · Updated ${new Date(activeScore.scoredAt).toISOString().slice(0, 10)}` : ""}
+                          {activeScore ? ` · Checked ${new Date(activeScore.scoredAt).toISOString().slice(0, 10)}` : ""}
                         </div>
                       </div>
                     </div>
@@ -545,44 +551,19 @@ export function ScorecardClient({
                       current={activeScore?.currentPriceUsd}
                       direction={p.direction}
                     />
-
-                    <div className="grid" style={{ margin: "12px 0" }}>
-                      <div>
-                        <div className="stat-label">Bull Case</div>
-                        <p style={{ margin: "6px 0 0", lineHeight: 1.55 }}>{p.bullCase}</p>
-                      </div>
-                      <div>
-                        <div className="stat-label">Bear Case</div>
-                        <p style={{ margin: "6px 0 0", lineHeight: 1.55 }}>{p.bearCase}</p>
-                      </div>
-                    </div>
-
-                    {p.riskFlags.length > 0 && (
-                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
-                        <span className="stat-label" style={{ alignSelf: "center", marginRight: 4 }}>
-                          Risk flags:
-                        </span>
-                        {p.riskFlags.map((flag) => (
-                          <span key={flag} className="pill">
-                            {flag}
-                          </span>
-                        ))}
-                      </div>
-                    )}
                   </div>
                 ) : (
-                  <div style={{ marginTop: 16 }}>
-                    <h2 style={{ margin: "0 0 6px", fontSize: "1.45rem", letterSpacing: "-0.02em" }}>
+                  <div style={{ display: "grid", gap: 14 }}>
+                    <h2 style={{ margin: 0, fontSize: "1.4rem", letterSpacing: "-0.02em" }}>
                       <Link href={`/scorecard/${encodeURIComponent(rec.id)}`} style={{ color: "var(--navy)" }}>
-                        {p.sector} sector {p.expectedDirection === "gain" ? "market-share expansion" : "market-share contraction"}
+                        {p.sector} sector {p.expectedDirection === "gain" ? "market-share gain" : "market-share drop"}
                       </Link>{" "}
-                      <span className="muted" style={{ fontWeight: 500, fontSize: "1rem" }}>
-                        · {p.horizonDays}d horizon
+                      <span className="muted" style={{ fontWeight: 500, fontSize: "0.96rem" }}>
+                        · {p.horizonDays}-day window
                       </span>
                     </h2>
 
-                    {/* Dedicated Expectation vs Reality side-by-side box for Sector Calls */}
-                    <div className="grid-2" style={{ margin: "14px 0" }}>
+                    <div className="grid-2" style={{ margin: 0 }}>
                       <div className="code-box" style={{ fontFamily: "inherit", display: "grid", gap: 6 }}>
                         <div className="stat-label">Expectation (Locked on Solana)</div>
                         <div className="tabular" style={{ fontSize: "1.02rem", fontWeight: 800, color: "var(--navy)" }}>
@@ -593,7 +574,16 @@ export function ScorecardClient({
                         </div>
                       </div>
 
-                      <div className="code-box" style={{ fontFamily: "inherit", display: "grid", gap: 6, background: "var(--blue-tint)", borderColor: "var(--blue)" }}>
+                      <div
+                        className="code-box"
+                        style={{
+                          fontFamily: "inherit",
+                          display: "grid",
+                          gap: 6,
+                          background: "var(--blue-tint)",
+                          borderColor: "var(--blue)",
+                        }}
+                      >
                         <div className="stat-label" style={{ color: "var(--blue)" }}>
                           Reality (Live Grading)
                         </div>
@@ -601,47 +591,74 @@ export function ScorecardClient({
                           {activeScore?.actualDeltaPp !== undefined ? fmtPp(activeScore.actualDeltaPp) : "Tracking live (7d window)"}
                         </div>
                         <div className="muted" style={{ fontSize: "0.82rem" }}>
-                          Verdict: <strong style={{ color: "var(--navy)" }}>{st}</strong> · Grades automatically on {p.expiresAt.slice(0, 10)}
+                          Verdict: <strong style={{ color: "var(--navy)" }}>{st}</strong> · Grades on {p.expiresAt.slice(0, 10)}
                         </div>
                       </div>
                     </div>
-
-                    <p style={{ margin: "10px 0 4px", lineHeight: 1.55 }}>{p.rationale}</p>
-                    <p className="muted" style={{ margin: 0, fontSize: "0.88rem" }}>
-                      <strong>Invalidation:</strong> {p.invalidationNote}
-                    </p>
                   </div>
                 )}
 
-                {/* Grading rationale + proof links + Blink + click-to-source */}
-                <div
-                  style={{
-                    marginTop: 16,
-                    paddingTop: 14,
-                    borderTop: "1.5px solid rgba(11, 31, 75, 0.16)",
-                    display: "grid",
-                    gap: 10,
-                  }}
-                >
-                  {rec.score && (
-                    <p style={{ margin: 0, fontSize: "0.9rem" }}>
-                      <strong>Grading note:</strong> {rec.score.reason}
-                    </p>
+                {/* Clean Action Row */}
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                  <Link href={`/scorecard/${encodeURIComponent(rec.id)}`} className="btn btn-sm btn-primary">
+                    Open Call Detail →
+                  </Link>
+                  <Link href={`/verify?id=${encodeURIComponent(rec.id)}`} className="btn btn-sm">
+                    Verify &amp; Share
+                  </Link>
+                  {rec.stamp && (
+                    <a href={rec.stamp.explorerUrl} target="_blank" rel="noreferrer" className="btn btn-sm">
+                      Solana Explorer ↗
+                    </a>
                   )}
+                </div>
 
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                      gap: 10,
-                    }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                      <span className="mono muted" style={{ fontSize: "0.76rem" }}>
-                        SHA-256: {rec.hash.slice(0, 12)}…{rec.hash.slice(-6)} · {new Date(p.createdAt).toISOString().slice(0, 10)} →{" "}
-                        {new Date(p.expiresAt).toISOString().slice(0, 10)}
+                {/* Collapsible Details Drawer (keeps Scorecard calm and scannable) */}
+                <details style={{ borderTop: "1px solid rgba(11, 31, 75, 0.14)", paddingTop: 10 }}>
+                  <summary style={{ cursor: "pointer", fontWeight: 700, fontSize: "0.84rem", color: "var(--navy)" }}>
+                    Read thesis notes, risk flags &amp; proof details
+                  </summary>
+                  <div style={{ display: "grid", gap: 12, marginTop: 12 }}>
+                    {p.kind === "token" ? (
+                      <>
+                        <div className="grid" style={{ margin: 0 }}>
+                          <div>
+                            <div className="stat-label">Bull Case</div>
+                            <p style={{ margin: "4px 0 0", lineHeight: 1.55, fontSize: "0.9rem" }}>{p.bullCase}</p>
+                          </div>
+                          <div>
+                            <div className="stat-label">Bear Case</div>
+                            <p style={{ margin: "4px 0 0", lineHeight: 1.55, fontSize: "0.9rem" }}>{p.bearCase}</p>
+                          </div>
+                        </div>
+                        {p.riskFlags.length > 0 && (
+                          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                            {p.riskFlags.map((flag) => (
+                              <span key={flag} className="pill">
+                                {flag}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <p style={{ margin: 0, lineHeight: 1.55, fontSize: "0.9rem" }}>{p.rationale}</p>
+                        <p className="muted" style={{ margin: 0, fontSize: "0.86rem" }}>
+                          <strong>Invalidation:</strong> {p.invalidationNote}
+                        </p>
+                      </>
+                    )}
+
+                    {rec.score && (
+                      <p style={{ margin: 0, fontSize: "0.86rem" }}>
+                        <strong>Grading note:</strong> {rec.score.reason}
+                      </p>
+                    )}
+
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                      <span className="mono muted" style={{ fontSize: "0.75rem" }}>
+                        ID: {rec.id} · SHA-256: {rec.hash.slice(0, 12)}...{rec.hash.slice(-6)}
                       </span>
                       <button
                         type="button"
@@ -655,39 +672,23 @@ export function ScorecardClient({
                       >
                         {copiedId === `hash-${rec.id}` ? "✓ Hash copied" : "Copy SHA-256"}
                       </button>
-                    </div>
-
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                      <Link href={`/scorecard/${encodeURIComponent(rec.id)}`} className="btn btn-sm">
-                        Call Detail &amp; Card →
-                      </Link>
-                      <button type="button" className="btn btn-sm" onClick={() => copyBlinkUrl(rec.id)}>
-                        {copiedId === rec.id ? "✓ Blink Copied" : "Copy Blink URL"}
+                      <button
+                        type="button"
+                        className="source-trigger"
+                        style={{ minHeight: 28, padding: "2px 8px", fontSize: "0.72rem" }}
+                        onClick={() => copyBlinkUrl(rec.id)}
+                      >
+                        {copiedId === rec.id ? "✓ Blink copied" : "Copy Blink URL"}
                       </button>
-                      <Link href={`/verify?id=${encodeURIComponent(rec.id)}`} className="btn btn-sm">
-                        Verify Memo
-                      </Link>
-                      {rec.stamp && (
-                        <a
-                          href={rec.stamp.explorerUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="btn btn-sm btn-primary"
-                        >
-                          Explorer ↗
-                        </a>
-                      )}
                     </div>
-                  </div>
 
-                  <div style={{ paddingBottom: 4 }}>
                     <SourceDrilldown
-                      label="Inspect data sources"
+                      label="Inspect CoinGecko data sources"
                       sources={[...p.sources, ...(rec.score?.sources ?? [])]}
                       note="Entry levels and grading checks are computed strictly in code from CoinGecko responses."
                     />
                   </div>
-                </div>
+                </details>
               </article>
             );
           })}

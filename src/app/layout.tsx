@@ -78,8 +78,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               </div>
 
               {/* Read */}
-              <div style={{ display: "grid", gap: 8, alignContent: "start" }}>
-                <div className="stat-label" style={{ color: "#9eb8ee" }}>Read</div>
+              <div style={{ display: "grid", gap: 9, alignContent: "start" }}>
+                <div className="footer-heading">Read</div>
                 <Link href="/thesis">This Week&apos;s Thesis</Link>
                 <Link href="/issue">Weekly Rotation Issue</Link>
                 <Link href="/spotlights">Daily Spotlights</Link>
@@ -87,8 +87,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               </div>
 
               {/* Proof & Share */}
-              <div style={{ display: "grid", gap: 8, alignContent: "start" }}>
-                <div className="stat-label" style={{ color: "#9eb8ee" }}>Proof &amp; Share</div>
+              <div style={{ display: "grid", gap: 9, alignContent: "start" }}>
+                <div className="footer-heading">Proof &amp; Share</div>
                 <Link href="/scorecard">Public Scorecard</Link>
                 <Link href="/verify">Verify &amp; Share Hub</Link>
                 <Link href="/share">Weekly Digest &amp; Cards</Link>
@@ -98,8 +98,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               </div>
 
               {/* Jump to sections */}
-              <div style={{ display: "grid", gap: 8, alignContent: "start" }}>
-                <div className="stat-label" style={{ color: "#9eb8ee" }}>About Wissen</div>
+              <div style={{ display: "grid", gap: 9, alignContent: "start" }}>
+                <div className="footer-heading">About Wissen</div>
                 <Link href="/#problem">The Problem</Link>
                 <Link href="/#solution">The Solution</Link>
                 <Link href="/#use-cases">Use Cases</Link>

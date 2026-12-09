@@ -72,6 +72,7 @@ export function VerifyClient({
   forecasts: ForecastRecord[];
   initialForecastId?: string;
 }) {
+  const [tab, setTab] = useState<"calls" | "sector" | "thesis">("calls");
   const [mode, setMode] = useState<"logged" | "manual">("logged");
   const [selectedId, setSelectedId] = useState<string>(
     initialForecastId || forecasts.find((f) => f.stamp)?.id || forecasts[0]?.id || "",
@@ -167,28 +168,200 @@ export function VerifyClient({
     }
   }
 
+  async function triggerPngUrl(svgUrl: string, filename: string, width: number, height: number, key: string) {
+    setDownloading(key);
+    try {
+      await downloadCardAsPng(svgUrl, filename, width, height);
+    } finally {
+      setDownloading(null);
+    }
+  }
+
+  const latestTokenCall = forecasts.find((f) => f.payload.kind === "token") ?? forecasts[0] ?? null;
+  const thesisWideUrl = latestTokenCall
+    ? `/api/card?type=call&id=${encodeURIComponent(latestTokenCall.id)}`
+    : "/api/card?type=scorecard";
+  const thesisSquareUrl = `${thesisWideUrl}&format=square`;
+  const sectorWideUrl = "/api/card?type=sector";
+  const sectorSquareUrl = "/api/card?type=sector&format=square";
+
+  const sectorShareText =
+    "This week's Solana Sector Rotation from Wissen: see where capital is moving across 80+ liquid Solana tokens. Data by CoinGecko API @coingecko_api @superteam";
+  const thesisShareText = latestTokenCall && latestTokenCall.payload.kind === "token"
+    ? `Wissen Weekly Investment Thesis: ${latestTokenCall.payload.tokenName} ($${latestTokenCall.payload.symbol.toUpperCase()}) scored across 5 fundamentals pillars and locked on Solana Mainnet. Research only, not financial advice. Data by CoinGecko API.`
+    : "Read this week's Solana Investment Thesis on Wissen. Research only, not financial advice. Data by CoinGecko API.";
+
   return (
     <div style={{ display: "grid", gap: 22, marginTop: 24 }}>
-      {/* Mode selector */}
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+      {/* 3-Tab Hub: Verify & Share Anything from Wissen */}
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }} role="tablist" aria-label="Verify and share sections">
         <button
           type="button"
-          className={`btn${mode === "logged" ? " btn-navy" : ""}`}
-          onClick={() => setMode("logged")}
+          role="tab"
+          aria-selected={tab === "calls"}
+          className={`btn${tab === "calls" ? " btn-navy" : ""}`}
+          onClick={() => setTab("calls")}
         >
-          Check a Wissen Call
+          1. Verify Stamped Calls
         </button>
         <button
           type="button"
-          className={`btn${mode === "manual" ? " btn-navy" : ""}`}
-          onClick={() => setMode("manual")}
+          role="tab"
+          aria-selected={tab === "sector"}
+          className={`btn${tab === "sector" ? " btn-navy" : ""}`}
+          onClick={() => setTab("sector")}
         >
-          Tamper Test (Paste JSON)
+          2. Share Weekly Rotation
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "thesis"}
+          className={`btn${tab === "thesis" ? " btn-navy" : ""}`}
+          onClick={() => setTab("thesis")}
+        >
+          3. Share Investment Thesis
         </button>
         <Link href="/share" className="btn">
-          Weekly Digest &amp; Cards →
+          Full Digest Studio →
         </Link>
       </div>
+
+      {/* TAB 2: Weekly Sector Rotation Share Studio */}
+      {tab === "sector" && (
+        <section className="card card-tint" style={{ display: "grid", gap: 16 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+            <div>
+              <div className="stat-label">Weekly Sector Rotation Card</div>
+              <h2 style={{ margin: "4px 0 0", fontSize: "1.4rem" }}>Share where money is moving in Solana</h2>
+            </div>
+            <Link href="/issue" className="btn btn-sm">
+              Read Weekly Issue →
+            </Link>
+          </div>
+
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={sectorWideUrl}
+            alt="Wissen Weekly Sector Rotation Card"
+            style={{ width: "100%", maxWidth: 680, borderRadius: 12, display: "block" }}
+          />
+
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <a
+              href={`https://x.com/intent/tweet?text=${encodeURIComponent(sectorShareText)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-navy btn-sm"
+            >
+              <XLogo size={14} />
+              <span>Share on X</span>
+            </a>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(sectorShareText)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-sm"
+            >
+              <WhatsAppLogo size={15} />
+              <span>Share on WhatsApp</span>
+            </a>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              disabled={downloading !== null}
+              onClick={() => triggerPngUrl(sectorSquareUrl, "wissen-weekly-rotation-instagram.png", 1080, 1080, "sec-ig")}
+            >
+              <InstagramLogo size={15} />
+              <span>{downloading === "sec-ig" ? "Preparing PNG..." : "Download Instagram Card (PNG)"}</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={downloading !== null}
+              onClick={() => triggerPngUrl(sectorWideUrl, "wissen-weekly-rotation-card.png", 1200, 630, "sec-wide")}
+            >
+              <span>{downloading === "sec-wide" ? "Preparing PNG..." : "Download Wide Card (PNG)"}</span>
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* TAB 3: Weekly Investment Thesis Share Studio (WhatsApp & PNG downloads; X share lives on /thesis) */}
+      {tab === "thesis" && (
+        <section className="card card-tint" style={{ display: "grid", gap: 16 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+            <div>
+              <div className="stat-label">Weekly Investment Thesis Card</div>
+              <h2 style={{ margin: "4px 0 0", fontSize: "1.4rem" }}>Download or share this week&apos;s thesis card</h2>
+            </div>
+            <Link href="/thesis" className="btn btn-sm btn-primary">
+              Open 6-Slide Thesis Deck →
+            </Link>
+          </div>
+
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={thesisWideUrl}
+            alt="Wissen Weekly Investment Thesis Card"
+            style={{ width: "100%", maxWidth: 680, borderRadius: 12, display: "block" }}
+          />
+
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(thesisShareText)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-sm"
+            >
+              <WhatsAppLogo size={15} />
+              <span>Share on WhatsApp</span>
+            </a>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              disabled={downloading !== null}
+              onClick={() => triggerPngUrl(thesisSquareUrl, "wissen-weekly-thesis-instagram.png", 1080, 1080, "th-ig")}
+            >
+              <InstagramLogo size={15} />
+              <span>{downloading === "th-ig" ? "Preparing PNG..." : "Download Instagram Card (PNG)"}</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={downloading !== null}
+              onClick={() => triggerPngUrl(thesisWideUrl, "wissen-weekly-thesis-card.png", 1200, 630, "th-wide")}
+            >
+              <span>{downloading === "th-wide" ? "Preparing PNG..." : "Download Wide Card (PNG)"}</span>
+            </button>
+          </div>
+          <p className="muted" style={{ margin: 0, fontSize: "0.82rem" }}>
+            Tip: Want to post the full 6-slide thesis to X? Use the Share on X button directly on the{" "}
+            <Link href="/thesis">Investment Thesis</Link> page.
+          </p>
+        </section>
+      )}
+
+      {/* TAB 1: Verify Stamped Calls */}
+      {tab === "calls" && (
+        <>
+          {/* Mode selector */}
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className={`btn btn-sm${mode === "logged" ? " btn-primary" : ""}`}
+              onClick={() => setMode("logged")}
+            >
+              Check a Wissen Call
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm${mode === "manual" ? " btn-primary" : ""}`}
+              onClick={() => setMode("manual")}
+            >
+              Tamper Test (Paste JSON)
+            </button>
+          </div>
 
       {/* Input form */}
       {mode === "logged" ? (
@@ -485,6 +658,8 @@ export function VerifyClient({
             </div>
           </details>
         </section>
+      )}
+        </>
       )}
     </div>
   );

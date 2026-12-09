@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ForecastRecord } from "@/lib/forecasts/schema";
 import type { ProtocolComparisonResult } from "@/lib/modules/comparison";
 import type { RotationResult } from "@/lib/rotation/build";
@@ -44,6 +44,13 @@ export function IssueClient({
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    if (!initialRotation) {
+      void loadLive(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div style={{ display: "grid", gap: 24 }}>

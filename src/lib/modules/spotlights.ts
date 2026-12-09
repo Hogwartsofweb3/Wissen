@@ -1,7 +1,11 @@
 import {
+  insights,
   marketsByIds,
+  news,
   onchainTokenInfo,
   onchainTokenTopHolders,
+  type InsightItem,
+  type NewsItem,
   type OnchainTokenInfoAttrs,
   type OnchainTopHoldersAttrs,
 } from "../coingecko/endpoints";
@@ -11,6 +15,15 @@ import type { RotationResult } from "../rotation/build";
 import type { UniverseToken } from "../universe/build";
 import { mapPool } from "../util";
 import { buildSecuritySummary, type SecuritySummary } from "./comparison";
+
+export type SpotlightCatalysts = {
+  hasAnnouncement: boolean;
+  headline: string;
+  bullets: string[];
+  whatItIs: string;
+  riskSummary: string;
+  newsLinks: { title: string; url: string; sourceName: string; postedAt: string }[];
+};
 
 export type SpotlightItem = {
   slot: 1 | 2;
@@ -33,6 +46,8 @@ export type SpotlightItem = {
   security: SecuritySummary;
   /** Pure code-computed framing points (zero AI invention). */
   checksPassed: string[];
+  /** Live CoinGecko catalysts or honest "key things to know" when no news exists. */
+  catalysts: SpotlightCatalysts;
   disclaimer: "Research only, not financial advice.";
 };
 
@@ -43,6 +58,124 @@ export type SpotlightsResult = {
   spotlights: SpotlightItem[];
   sources: SourceSummary[];
 };
+
+function fmtUsdShort(n: number): string {
+  if (n >= 1e9) return `$${(n / 1e9).toFixed(2)}B`;
+  if (n >= 1e6) return `$${(n / 1e6).toFixed(2)}M`;
+  return `$${Math.round(n).toLocaleString()}`;
+}
+
+function cleanDescription(raw: string | null | undefined, name: string, symbol: string, sector: Sector): string {
+  if (raw) {
+    const plain = raw
+      .replace(/<[^>]+>/g, " ")
+      .replace(/—/g, " - ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (plain.length >= 20) {
+      const firstSentence = plain.split(/(?<=[.!?])\s+/)[0] ?? plain;
+      return firstSentence.length > 200 ? `${firstSentence.slice(0, 197).trimEnd()}...` : firstSentence;
+    }
+  }
+  return `${name} (${symbol.toUpperCase()}) is a liquid Solana ${sector} token tracked in Wissen's verified universe.`;
+}
+
+/**
+ * Pure builder for Spotlight Catalysts / "Key things to know" (zero AI invention).
+ * Uses real CoinGecko /news and /insights when available; otherwise states clearly
+ * that no project announcement explains the move and lists verifiable onchain facts.
+ */
+export function buildSpotlightCatalysts(opts: {
+  tok: UniverseToken;
+  change7dPct: number;
+  change24hPct: number | null;
+  marketCapUsd: number;
+  security: SecuritySummary;
+  description?: string | null;
+  newsItems: NewsItem[];
+  insightItems: InsightItem[];
+}): SpotlightCatalysts {
+  const { tok, change7dPct, change24hPct, marketCapUsd, security, description, newsItems, insightItems } = opts;
+
+  const validNews = newsItems
+    .filter((n) => n.title && n.url)
+    .slice(0, 3)
+    .map((n) => ({
+      title: n.title.replace(/—/g, " - ").trim(),
+      url: n.url,
+      sourceName: n.source_name || "CoinGecko News",
+      postedAt: n.posted_at || "",
+    }));
+
+  const validInsights = insightItems
+    .filter((i) => i.title)
+    .slice(0, 2)
+    .map((i) => i.title.replace(/—/g, " - ").trim());
+
+  const hasAnnouncement = validNews.length > 0 || validInsights.length > 0;
+  const volToLiq = tok.solanaLiquidityUsd > 0 ? tok.solanaVolume24hUsd / tok.solanaLiquidityUsd : 0;
+  const volToMcap = marketCapUsd > 0 ? (tok.solanaVolume24hUsd / marketCapUsd) * 100 : 0;
+
+  const bullets: string[] = [];
+  if (hasAnnouncement) {
+    for (const ins of validInsights) {
+      bullets.push(ins);
+    }
+    for (const item of validNews) {
+      if (bullets.length >= 3) break;
+      bullets.push(`${item.title} (${item.sourceName}).`);
+    }
+    if (bullets.length < 3) {
+      bullets.push(
+        `24h Solana DEX volume reached ${fmtUsdShort(tok.solanaVolume24hUsd)} against ${fmtUsdShort(tok.solanaLiquidityUsd)} in pool liquidity (${volToLiq.toFixed(2)}x turnover).`,
+      );
+    }
+  } else {
+    const sign7d = change7dPct >= 0 ? "+" : "";
+    const part24h =
+      change24hPct !== null ? ` (${change24hPct >= 0 ? "+" : ""}${change24hPct.toFixed(1)}% in the last 24h)` : "";
+    bullets.push(`Price moved ${sign7d}${change7dPct.toFixed(1)}% over the past 7 days${part24h}.`);
+    bullets.push(
+      `24h Solana DEX volume is ${fmtUsdShort(tok.solanaVolume24hUsd)} on ${fmtUsdShort(tok.solanaLiquidityUsd)} in liquidity (${volToLiq.toFixed(2)}x daily turnover).`,
+    );
+    bullets.push(
+      `Oldest meaningful Solana pool is ${Math.round(tok.poolAgeDays)} days old${
+        security.top10HoldersPct !== null ? `, and top-10 wallets hold ${security.top10HoldersPct.toFixed(1)}% of supply` : ""
+      }.`,
+    );
+  }
+
+  const riskParts: string[] = [];
+  if (security.top10HoldersPct !== null && security.top10HoldersPct >= 50) {
+    riskParts.push(`top-10 wallets hold ${security.top10HoldersPct.toFixed(1)}% of supply`);
+  }
+  if (Math.abs(change7dPct) >= 25) {
+    riskParts.push(`a sharp ${change7dPct >= 0 ? "+" : ""}${change7dPct.toFixed(1)}% 7-day move can retrace quickly`);
+  }
+  if (volToMcap >= 40) {
+    riskParts.push(`24h Solana volume is ${volToMcap.toFixed(0)}% of market cap (high short-term churn)`);
+  }
+  if (security.mintAuthorityActive) riskParts.push("mint authority is still active");
+  if (security.freezeAuthorityActive) riskParts.push("freeze authority is still active");
+  if (tok.solanaLiquidityUsd < 500_000) {
+    riskParts.push(`Solana DEX liquidity is ${fmtUsdShort(tok.solanaLiquidityUsd)} (slippage risk on large orders)`);
+  }
+
+  const riskSummary = riskParts.length
+    ? `Risks: ${riskParts.join(", ")}.`
+    : "Risks: standard Solana altcoin volatility; always verify liquidity depth before acting.";
+
+  return {
+    hasAnnouncement,
+    headline: hasAnnouncement
+      ? "Key catalysts driving the move:"
+      : "No project announcement explains the move, so here are the key things to know:",
+    bullets: bullets.slice(0, 3),
+    whatItIs: cleanDescription(description, tok.name, tok.symbol, tok.sector),
+    riskSummary,
+    newsLinks: validNews,
+  };
+}
 
 /**
  * Deterministic daily spotlight picker (SPEC Section 3.4).
@@ -112,14 +245,66 @@ export async function buildDailySpotlights(opts: {
     if (t.price7d > 0) perf7dById.set(t.id, (t.priceNow / t.price7d - 1) * 100);
   }
 
-  const chosen = pickDailySpotlightCandidates(
-    opts.universeTokens,
-    perf7dById,
-    leadingSectors,
-    new Set(opts.excludeIds ?? []),
-  );
+  const exclude = new Set(opts.excludeIds ?? []);
+  const infoByAddress = new Map<string, OnchainTokenInfoAttrs | null>();
 
-  say(`Enriching ${chosen.length} daily spotlight(s) from [${leadingSectors.join(", ")}] with holder & security checks...`);
+  async function getInfo(address: string): Promise<OnchainTokenInfoAttrs | null> {
+    if (infoByAddress.has(address)) return infoByAddress.get(address) ?? null;
+    try {
+      const inf = await onchainTokenInfo(address);
+      sources.add(inf.source);
+      infoByAddress.set(address, inf.data.data.attributes);
+      return inf.data.data.attributes;
+    } catch {
+      infoByAddress.set(address, null);
+      return null;
+    }
+  }
+
+  // Pick up to 2 clean (non-honeypot) spotlights across leading sectors.
+  const chosen: UniverseToken[] = [];
+  const used = new Set<string>(exclude);
+
+  async function pickCleanFromSector(sector: Sector): Promise<UniverseToken | null> {
+    const candidates = opts.universeTokens
+      .filter((t) => t.sector === sector && !used.has(t.id))
+      .sort((a, b) => {
+        const pa = perf7dById.get(a.id) ?? -999;
+        const pb = perf7dById.get(b.id) ?? -999;
+        if (pb !== pa) return pb - pa;
+        return b.solanaLiquidityUsd - a.solanaLiquidityUsd;
+      })
+      .slice(0, 5);
+
+    for (const cand of candidates) {
+      const inf = await getInfo(cand.address);
+      if (inf?.is_honeypot === true) {
+        say(`Skipping ${cand.symbol.toUpperCase()} (honeypot flag)`);
+        used.add(cand.id);
+        continue;
+      }
+      return cand;
+    }
+    return null;
+  }
+
+  for (const sector of leadingSectors) {
+    if (chosen.length >= 2) break;
+    const hit = await pickCleanFromSector(sector);
+    if (hit) {
+      chosen.push(hit);
+      used.add(hit.id);
+    }
+  }
+  if (chosen.length < 2 && leadingSectors.length) {
+    const fallback = await pickCleanFromSector(leadingSectors[0]);
+    if (fallback) {
+      chosen.push(fallback);
+      used.add(fallback.id);
+    }
+  }
+
+  say(`Enriching ${chosen.length} daily spotlight(s) from [${leadingSectors.join(", ")}] with holders, news & catalysts...`);
   const mkt = chosen.length
     ? await marketsByIds(
         chosen.map((c) => c.id),
@@ -130,20 +315,29 @@ export async function buildDailySpotlights(opts: {
   const mktById = new Map((mkt?.data ?? []).map((m) => [m.id, m]));
 
   const spotlights = await mapPool(chosen, 2, async (tok, idx): Promise<SpotlightItem> => {
-    let infoAttrs: OnchainTokenInfoAttrs | null = null;
+    const infoAttrs = await getInfo(tok.address);
     let holderAttrs: OnchainTopHoldersAttrs | null = null;
+    let newsItems: NewsItem[] = [];
+    let insightItems: InsightItem[] = [];
 
-    try {
-      const inf = await onchainTokenInfo(tok.address);
-      sources.add(inf.source);
-      infoAttrs = inf.data.data.attributes;
-    } catch {
-      // non-fatal
-    }
     try {
       const h = await onchainTokenTopHolders(tok.address);
       sources.add(h.source);
       holderAttrs = h.data.data.attributes;
+    } catch {
+      // non-fatal
+    }
+    try {
+      const n = await news(tok.id);
+      sources.add(n.source);
+      newsItems = Array.isArray(n.data) ? n.data : [];
+    } catch {
+      // non-fatal
+    }
+    try {
+      const ins = await insights(tok.id);
+      sources.add(ins.source);
+      insightItems = Array.isArray(ins.data) ? ins.data : [];
     } catch {
       // non-fatal
     }
@@ -171,6 +365,17 @@ export async function buildDailySpotlights(opts: {
     if (!security.mintAuthorityActive) checksPassed.push("Mint authority renounced/inactive");
     if (!security.freezeAuthorityActive) checksPassed.push("Freeze authority inactive");
 
+    const catalysts = buildSpotlightCatalysts({
+      tok,
+      change7dPct: change7d,
+      change24hPct: change24h,
+      marketCapUsd: mcap,
+      security,
+      description: infoAttrs?.description,
+      newsItems,
+      insightItems,
+    });
+
     return {
       slot: (idx + 1) as 1 | 2,
       date,
@@ -191,6 +396,7 @@ export async function buildDailySpotlights(opts: {
       poolAgeDays: tok.poolAgeDays,
       security,
       checksPassed,
+      catalysts,
       disclaimer: "Research only, not financial advice.",
     };
   });
