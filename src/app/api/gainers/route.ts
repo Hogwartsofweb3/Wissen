@@ -13,7 +13,8 @@ export async function GET(req: NextRequest) {
       if (cached) return NextResponse.json({ ...cached, fromShortCache: true });
     }
 
-    const fresh = await buildGainersLosers();
+    const isVercel = process.env.VERCEL === "1";
+    const fresh = await buildGainersLosers({ maxPages: isVercel ? 1 : undefined });
     await writeShortReport("gainers-latest", fresh);
     return NextResponse.json({ ...fresh, fromShortCache: false });
   } catch (err) {

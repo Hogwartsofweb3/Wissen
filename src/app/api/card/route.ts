@@ -108,28 +108,46 @@ export async function GET(req: NextRequest) {
     );
   } else if (type === "sector") {
     const rot = await readShortReport<RotationResult>("rotation-latest");
-    const leader = rot?.report.sectors.find((s) => s.sector === rot.report.leader) ?? rot?.report.sectors[0];
+    const sectors = rot?.report.sectors.slice(0, 4) ?? [
+      { sector: "RWA", deltaPp: 0.71, shareNowPct: 13.6, tokenCount: 29, deltaExLargestPp: 0.42 },
+      { sector: "DePIN", deltaPp: 0.14, shareNowPct: 8.4, tokenCount: 14, deltaExLargestPp: 0.09 },
+      { sector: "DeFi", deltaPp: -0.22, shareNowPct: 24.1, tokenCount: 21, deltaExLargestPp: -0.11 },
+      { sector: "Memecoins", deltaPp: -0.45, shareNowPct: 38.2, tokenCount: 16, deltaExLargestPp: -0.31 },
+    ];
+    const leader = sectors[0];
     const name = leader?.sector ?? "RWA";
     const delta = leader ? `${leader.deltaPp >= 0 ? "+" : ""}${leader.deltaPp.toFixed(2)}pp` : "+0.71pp";
-    const ex = leader && leader.deltaExLargestPp !== null ? `${leader.deltaExLargestPp >= 0 ? "+" : ""}${leader.deltaExLargestPp.toFixed(2)}pp` : "n/a";
-    const share = leader ? `${leader.shareNowPct.toFixed(1)}%` : "13.6%";
-    const count = leader ? `${leader.tokenCount} liquid tokens` : "29 liquid tokens";
+    const trackedUsd = rot?.report.trackedMcapNowUsd
+      ? `$${(rot.report.trackedMcapNowUsd / 1e9).toFixed(2)}B`
+      : "$6.60B";
+    const totalCoins = rot?.report.tokenCount ?? 86;
+    const maxAbs = Math.max(0.5, ...sectors.map((s) => Math.abs(s.deltaPp)));
+
+    const barsSvg = sectors
+      .map((s, idx) => {
+        const y = 186 + yShift + idx * 36;
+        const barW = Math.max(14, Math.round((Math.abs(s.deltaPp) / maxAbs) * 190));
+        const pos = s.deltaPp >= 0;
+        const fill = pos ? "#1D4ED8" : "#0B1F4B";
+        const deltaStr = `${pos ? "+" : ""}${s.deltaPp.toFixed(2)}pp`;
+        return `
+          <rect x="48" y="${y}" width="704" height="30" rx="8" fill="${idx === 0 ? "#EBF1FE" : "#FFFFFF"}" stroke="#0B1F4B" stroke-width="1.35"/>
+          <text x="64" y="${y + 20}" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="800" fill="#0B1F4B">${esc(s.sector)}</text>
+          <text x="176" y="${y + 20}" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="600" fill="#47587A">${s.shareNowPct.toFixed(1)}% share · ${s.tokenCount} coins</text>
+          <rect x="370" y="${y + 8}" width="${barW}" height="14" rx="5" fill="${fill}"/>
+          <text x="736" y="${y + 20}" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="800" fill="${fill}">${esc(deltaStr)}</text>
+        `;
+      })
+      .join("");
 
     svg = svgFrame(
       `
-      <rect x="48" y="${46 + yShift * 0.2}" width="220" height="32" rx="16" fill="#0B1F4B"/>
-      <text x="158" y="${67 + yShift * 0.2}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="800" fill="#F7F5EF">WISSEN · SECTOR OF THE WEEK</text>
-      <text x="48" y="${142 + yShift}" font-family="Inter, system-ui, sans-serif" font-size="44" font-weight="800" fill="#0B1F4B">${esc(name)} <tspan fill="#1D4ED8">${esc(delta)}</tspan></text>
-      <text x="48" y="${178 + yShift}" font-family="Inter, system-ui, sans-serif" font-size="18" font-weight="600" fill="#47587A">7-day share growth on Solana (${esc(count)})</text>
-      <rect x="48" y="${210 + yShift}" width="220" height="102" rx="14" fill="#EBF1FE" stroke="#0B1F4B" stroke-width="2"/>
-      <text x="68" y="${240 + yShift}" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="800" fill="#47587A">SECTOR SHARE</text>
-      <text x="68" y="${284 + yShift}" font-family="Inter, system-ui, sans-serif" font-size="30" font-weight="800" fill="#0B1F4B">${esc(share)}</text>
-      <rect x="290" y="${210 + yShift}" width="220" height="102" rx="14" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="2"/>
-      <text x="310" y="${240 + yShift}" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="800" fill="#47587A">WITHOUT TOP COIN</text>
-      <text x="310" y="${284 + yShift}" font-family="Inter, system-ui, sans-serif" font-size="30" font-weight="800" fill="#1D4ED8">${esc(ex)}</text>
-      <rect x="532" y="${210 + yShift}" width="220" height="102" rx="14" fill="#0B1F4B"/>
-      <text x="552" y="${240 + yShift}" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="800" fill="#9EB8EE">TRACKED TOKENS</text>
-      <text x="552" y="${284 + yShift}" font-family="Inter, system-ui, sans-serif" font-size="30" font-weight="800" fill="#FFFFFF">${esc(String(rot?.report.tokenCount ?? 86))} coins</text>
+      <rect x="48" y="${42 + yShift * 0.2}" width="268" height="30" rx="15" fill="#0B1F4B"/>
+      <text x="182" y="${62 + yShift * 0.2}" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="800" fill="#F7F5EF">WISSEN · 7-DAY MARKET SHARE DATA</text>
+      <text x="752" y="${62 + yShift * 0.2}" text-anchor="end" font-family="Inter, system-ui, sans-serif" font-size="12" font-weight="700" fill="#47587A">${esc(trackedUsd)} tracked · ${totalCoins} Solana coins</text>
+      <text x="48" y="${124 + yShift}" font-family="Inter, system-ui, sans-serif" font-size="38" font-weight="800" fill="#0B1F4B">Leader: ${esc(name)} <tspan fill="#1D4ED8">${esc(delta)}</tspan></text>
+      <text x="48" y="${154 + yShift}" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#47587A">Safety filters: Solana Liq >= $250k · 24h Vol >= $25k · Pool Age >= 14d · MCap >= $1M</text>
+      ${barsSvg}
     `,
       W,
       H,

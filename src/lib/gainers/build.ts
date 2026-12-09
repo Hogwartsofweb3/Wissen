@@ -20,10 +20,11 @@ export type GainersLosersResult = {
  */
 export async function buildGainersLosers(opts: {
   limit?: number;
+  maxPages?: number;
   log?: (msg: string) => void;
 } = {}): Promise<GainersLosersResult> {
   const say = opts.log ?? (() => undefined);
-  const universe = await buildUniverse({ log: say });
+  const universe = await buildUniverse({ maxPages: opts.maxPages, log: say });
   const sources = new SourceLog();
 
   say(`Fetching 7d market performance for ${universe.tokens.length} verified Solana tokens...`);

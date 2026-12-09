@@ -105,7 +105,8 @@ export async function buildUniverse(
   // Stage 2: Solana liquidity and volume, 30 addresses per call.
   say("Checking Solana liquidity and volume...");
   const onchain = new Map<string, { liquidityUsd: number; volume24hUsd: number }>();
-  await mapPool(chunk(cands, 30), 4, async (group) => {
+  const poolConc = process.env.VERCEL === "1" ? 8 : 4;
+  await mapPool(chunk(cands, 30), poolConc, async (group) => {
     const r = await onchainTokensMulti(group.map((c) => c.address));
     sources.add(r.source);
     for (const d of r.data.data) {
@@ -126,7 +127,7 @@ export async function buildUniverse(
   // Stage 3: pool age, only for tokens that passed stage 2.
   say("Checking pool age...");
   const tokens: UniverseToken[] = [];
-  await mapPool(passed, 4, async (c) => {
+  await mapPool(passed, poolConc, async (c) => {
     try {
       const r = await onchainTokenPools(c.address);
       sources.add(r.source);

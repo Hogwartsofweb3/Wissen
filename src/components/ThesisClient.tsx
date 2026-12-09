@@ -1,5 +1,6 @@
 "use client";
 
+import { toBlob } from "html-to-image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { ForecastRecord } from "@/lib/forecasts/schema";
@@ -61,7 +62,44 @@ export function ThesisClient({
   const [slideIdx, setSlideIdx] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [batchProgress, setBatchProgress] = useState<string | null>(null);
   const deckRef = useRef<HTMLDivElement>(null);
+
+  async function downloadAllSlides() {
+    if (!report || !deckRef.current) return;
+    const startIdx = slideIdx;
+    const sym = report.asset.symbol.toLowerCase();
+    try {
+      for (let i = 0; i < 6; i++) {
+        setSlideIdx(i);
+        setBatchProgress(`Exporting slide 0${i + 1} / 06...`);
+        await new Promise((r) => setTimeout(r, 480));
+        const el = deckRef.current;
+        if (!el) break;
+        const blob = await toBlob(el, {
+          pixelRatio: 2,
+          backgroundColor: "#0B1F4B",
+          cacheBust: true,
+          filter: (node) => !(node instanceof HTMLElement && node.dataset?.shareIgnore === "true"),
+        });
+        if (blob) {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `wissen-thesis-${sym}-slide-0${i + 1}.png`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+      }
+      setSlideIdx(startIdx);
+      setBatchProgress("Saved all 6 slides (PNG)!");
+      setTimeout(() => setBatchProgress(null), 3500);
+    } catch {
+      setBatchProgress("Could not export all slides. Try downloading slide by slide.");
+    }
+  }
 
   async function loadThesis(id: string) {
     const clean = id.trim().toLowerCase();
@@ -397,14 +435,27 @@ export function ThesisClient({
               </div>
             </div>
 
-            {/* Slide Share & Download Bar (exports whichever slide 01..06 is currently visible!) */}
-            <div className="card card-tint" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, padding: "14px 18px" }}>
-              <div>
-                <div className="stat-label">Export Current Slide (0{slideIdx + 1} / 0{totalSlides})</div>
-                <span className="muted" style={{ fontSize: "0.82rem" }}>
-                  Download this slide as a PNG or copy &amp; share the image card straight to X.
-                </span>
+            {/* Slide Share & Download Bar (single slide OR all 6 slides at once!) */}
+            <div className="card card-tint" style={{ display: "grid", gap: 12, padding: "16px 18px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+                <div>
+                  <div className="stat-label">Export Slides (Slide 0{slideIdx + 1} / 0{totalSlides} or Full 6-Slide Deck)</div>
+                  <span className="muted" style={{ fontSize: "0.82rem" }}>
+                    Download all 6 slides at once, download this slide, or copy &amp; open X directly.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-navy"
+                  disabled={batchProgress !== null && batchProgress.startsWith("Exporting")}
+                  onClick={downloadAllSlides}
+                >
+                  {batchProgress && batchProgress.startsWith("Exporting") ? batchProgress : "Download All 6 Slides (PNG)"}
+                </button>
               </div>
+              {batchProgress && !batchProgress.startsWith("Exporting") && (
+                <div style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--blue)" }}>{batchProgress}</div>
+              )}
               <CardShareBar
                 targetRef={deckRef}
                 filename={`wissen-thesis-${report.asset.symbol.toLowerCase()}-slide-0${slideIdx + 1}.png`}

@@ -34,10 +34,16 @@ export function IssueClient({
     setError(null);
     try {
       const res = await fetch(`/api/issue${refresh ? "?refresh=1" : ""}`);
-      const json = await res.json();
+      const text = await res.text();
+      let json: { rotation?: RotationResult; comparison?: ProtocolComparisonResult; error?: string };
+      try {
+        json = JSON.parse(text);
+      } catch {
+        throw new Error("CoinGecko took a little longer than usual to respond. Click Load Live Weekly Rotation to try again.");
+      }
       if (!res.ok) throw new Error(json.error || `Request failed (HTTP ${res.status})`);
-      setRotation(json.rotation);
-      setComparison(json.comparison);
+      if (json.rotation) setRotation(json.rotation);
+      if (json.comparison) setComparison(json.comparison);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load live weekly rotation");
     } finally {

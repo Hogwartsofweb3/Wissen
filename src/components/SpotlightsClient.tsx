@@ -170,7 +170,13 @@ export function SpotlightsClient({ initial }: { initial: SpotlightsResult | null
     setError(null);
     try {
       const res = await fetch(`/api/spotlights${refresh ? "?refresh=1" : ""}`);
-      const json = await res.json();
+      const text = await res.text();
+      let json: SpotlightsResult & { error?: string };
+      try {
+        json = JSON.parse(text);
+      } catch {
+        throw new Error("CoinGecko took a little longer than usual. Click Load Today's Spotlights to retry.");
+      }
       if (!res.ok) throw new Error(json.error || `Request failed (HTTP ${res.status})`);
       setData(json as SpotlightsResult);
     } catch (err) {

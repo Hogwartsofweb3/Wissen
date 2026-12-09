@@ -287,58 +287,73 @@ export function VerifyClient({
         </section>
       )}
 
-      {/* TAB 3: Weekly Investment Thesis Share Studio (WhatsApp & PNG downloads; X share lives on /thesis) */}
+      {/* TAB 3: Weekly Investment Thesis 6-Slide Deck Share Studio */}
       {tab === "thesis" && (
         <section className="card card-tint" style={{ display: "grid", gap: 16 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
             <div>
-              <div className="stat-label">Weekly Investment Thesis Card</div>
-              <h2 style={{ margin: "4px 0 0", fontSize: "1.4rem" }}>Download or share this week&apos;s thesis card</h2>
+              <div className="stat-label">Weekly 6-Slide Investment Thesis Deck</div>
+              <h2 style={{ margin: "4px 0 0", fontSize: "1.4rem" }}>Download or share all 6 thesis slides</h2>
             </div>
             <Link href="/thesis" className="btn btn-sm btn-primary">
-              Open 6-Slide Thesis Deck →
+              Open 6-Slide Deck &amp; Download All 6 →
             </Link>
           </div>
 
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={thesisWideUrl}
-            alt="Wissen Weekly Investment Thesis Card"
-            style={{ width: "100%", maxWidth: 680, borderRadius: 12, display: "block" }}
-          />
-
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <a
-              href={`https://wa.me/?text=${encodeURIComponent(thesisShareText)}`}
-              target="_blank"
-              rel="noreferrer"
-              className="btn btn-sm"
-            >
-              <WhatsAppLogo size={15} />
-              <span>Share on WhatsApp</span>
-            </a>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              disabled={downloading !== null}
-              onClick={() => triggerPngUrl(thesisSquareUrl, "wissen-weekly-thesis-instagram.png", 1080, 1080, "th-ig")}
-            >
-              <InstagramLogo size={15} />
-              <span>{downloading === "th-ig" ? "Preparing PNG..." : "Download Instagram Card (PNG)"}</span>
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm"
-              disabled={downloading !== null}
-              onClick={() => triggerPngUrl(thesisWideUrl, "wissen-weekly-thesis-card.png", 1200, 630, "th-wide")}
-            >
-              <span>{downloading === "th-wide" ? "Preparing PNG..." : "Download Wide Card (PNG)"}</span>
-            </button>
+          <div className="grid-3" style={{ margin: 0, gap: 10 }}>
+            {[
+              ["01 / 06", "Cover & Verdict", "Featured Solana coin, overall score, and key highlight badges."],
+              ["02 / 06", "Market Multiples", "Price, market cap, Solana DEX liquidity, 30d revenue, and P/S ratio."],
+              ["03 / 06", "Big Picture & Stock/Flow", "Solana TVL, stablecoin deposits, and liquidity vs activity pairing."],
+              ["04 / 06", "Relative Strength", "90-day performance vs SOL and category market-share standing."],
+              ["05 / 06", "Supply & Risk Check", "Circulating vs FDV overhang, top-10 holders, and token safety flags."],
+              ["06 / 06", "Verdict & Key Levels", "Starting price, reference goal, and wrong-if-below invalidation line."],
+            ].map(([num, title, desc]) => (
+              <Link
+                key={num}
+                href="/thesis"
+                className="code-box"
+                style={{ fontFamily: "inherit", textDecoration: "none", color: "var(--navy)", display: "grid", gap: 4 }}
+              >
+                <span className="stat-label" style={{ color: "var(--blue)" }}>{num}</span>
+                <strong>{title}</strong>
+                <span className="muted" style={{ fontSize: "0.78rem", lineHeight: 1.4 }}>{desc}</span>
+              </Link>
+            ))}
           </div>
-          <p className="muted" style={{ margin: 0, fontSize: "0.82rem" }}>
-            Tip: Want to post the full 6-slide thesis to X? Use the Share on X button directly on the{" "}
-            <Link href="/thesis">Investment Thesis</Link> page.
-          </p>
+
+          <div style={{ borderTop: "1px solid rgba(11, 31, 75, 0.14)", paddingTop: 14, display: "grid", gap: 12 }}>
+            <div className="stat-label">Stamped On-Chain Proof Card (Summary)</div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={thesisWideUrl}
+              alt="Wissen Weekly Investment Thesis Proof Card"
+              style={{ width: "100%", maxWidth: 680, borderRadius: 12, display: "block" }}
+            />
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <Link href="/thesis" className="btn btn-navy btn-sm">
+                Download All 6 Slides (PNG) on /thesis →
+              </Link>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(thesisShareText)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-sm"
+              >
+                <WhatsAppLogo size={15} />
+                <span>Share on WhatsApp</span>
+              </a>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={downloading !== null}
+                onClick={() => triggerPngUrl(thesisSquareUrl, "wissen-weekly-thesis-instagram.png", 1080, 1080, "th-ig")}
+              >
+                <InstagramLogo size={15} />
+                <span>{downloading === "th-ig" ? "Preparing PNG..." : "Download Proof Card (Instagram PNG)"}</span>
+              </button>
+            </div>
+          </div>
         </section>
       )}
 

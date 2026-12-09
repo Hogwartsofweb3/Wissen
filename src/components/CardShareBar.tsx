@@ -91,34 +91,23 @@ export function CardShareBar({
   async function handleShareX() {
     setBusy("x");
     setStatus(null);
+    const xIntentUrl = `https://x.com/intent/tweet?text=${encodeURIComponent(shareText)}`;
     try {
       const blob = await renderPngBlob();
       if (blob) {
-        const file = new File([blob], filename.endsWith(".png") ? filename : `${filename}.png`, {
-          type: "image/png",
-        });
-
-        // Mobile / supported OS native share with the actual PNG image attached
-        if (typeof navigator !== "undefined" && navigator.canShare && navigator.canShare({ files: [file] })) {
-          try {
-            await navigator.share({ files: [file], text: shareText });
-            setStatus("Shared card image.");
-            return;
-          } catch {
-            // User cancelled native share or fallback to desktop flow
-          }
-        }
-
-        // Desktop: copy PNG image to clipboard (or save PNG) + open X composer
+        // Always copy the PNG to clipboard (or download fallback) and open X directly.
+        // Never trigger the OS Windows Share popup on desktop.
         const copied = await copyBlobToClipboard(blob);
-        if (!copied) {
-          saveBlob(blob);
-          setStatus("PNG downloaded. Attach it in X!");
+        if (copied) {
+          setStatus("Card image copied! Press Ctrl+V in X to attach the card.");
         } else {
-          setStatus("Card image copied! Press Ctrl+V in X to paste the card.");
+          saveBlob(blob);
+          setStatus("Card PNG downloaded! Attach it in the X tab that just opened.");
         }
       }
-      window.open(`https://x.com/intent/tweet?text=${encodeURIComponent(shareText)}`, "_blank", "noopener,noreferrer");
+      window.open(xIntentUrl, "_blank", "noopener,noreferrer");
+    } catch {
+      window.open(xIntentUrl, "_blank", "noopener,noreferrer");
     } finally {
       setBusy(null);
     }
@@ -127,30 +116,21 @@ export function CardShareBar({
   async function handleWhatsApp() {
     setBusy("wa");
     setStatus(null);
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
     try {
       const blob = await renderPngBlob();
       if (blob) {
-        const file = new File([blob], filename.endsWith(".png") ? filename : `${filename}.png`, {
-          type: "image/png",
-        });
-        if (typeof navigator !== "undefined" && navigator.canShare && navigator.canShare({ files: [file] })) {
-          try {
-            await navigator.share({ files: [file], text: shareText });
-            setStatus("Shared card image.");
-            return;
-          } catch {
-            // fallback below
-          }
-        }
         const copied = await copyBlobToClipboard(blob);
         if (copied) {
-          setStatus("Card image copied! Paste it in WhatsApp.");
+          setStatus("Card image copied! Press Ctrl+V in WhatsApp to attach it.");
         } else {
           saveBlob(blob);
-          setStatus("PNG downloaded for WhatsApp.");
+          setStatus("Card PNG downloaded for WhatsApp.");
         }
       }
-      window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, "_blank", "noopener,noreferrer");
+      window.open(waUrl, "_blank", "noopener,noreferrer");
+    } catch {
+      window.open(waUrl, "_blank", "noopener,noreferrer");
     } finally {
       setBusy(null);
     }

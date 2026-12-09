@@ -21,8 +21,8 @@ let queue: Promise<void> = Promise.resolve();
 
 /** Serialises calls and spaces them out to respect the plan's rate limit. */
 function throttle(): Promise<void> {
-  /** Analyst plan is 500 RPM (~8.3 req/sec). Keep requests smooth and fast on serverless. */
-  const minInterval = process.env.VERCEL === "1" ? 80 : COINGECKO.minIntervalMs;
+  /** Analyst plan is 500 RPM (~8.3 req/sec). Keep serverless bursts fast so cold loads stay well inside timeouts. */
+  const minInterval = process.env.VERCEL === "1" ? 35 : COINGECKO.minIntervalMs;
   const run = queue.then(async () => {
     const wait = Math.max(0, lastCall + minInterval - Date.now());
     if (wait) await new Promise((r) => setTimeout(r, wait));

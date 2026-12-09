@@ -166,7 +166,13 @@ export function GainersClient({
     setError(null);
     try {
       const res = await fetch("/api/gainers?refresh=1");
-      const json = await res.json();
+      const text = await res.text();
+      let json: { generatedAt: string; report: GainersLosersReport; sources: SourceSummary[]; error?: string };
+      try {
+        json = JSON.parse(text);
+      } catch {
+        throw new Error("CoinGecko took a little longer than usual. Click Load Live Gainers & Losers to retry.");
+      }
       if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
       setData(json);
     } catch (err) {
@@ -184,8 +190,9 @@ export function GainersClient({
         </span>
         <h3 style={{ margin: 0 }}>Filtered movers refresh on demand</h3>
         <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
-          To comply with CoinGecko&apos;s data retention rules, Wissen never stores raw market tables in the repository.
-          Tap below to fetch the latest liquidity-screened Top 10 weekly movers live.
+          To follow CoinGecko&apos;s data rules, Wissen fetches live Solana markets and DEX pools on demand instead of
+          storing stale tables. Tap below to load the liquidity-screened Top 10 weekly movers (takes ~6 to 12 seconds on
+          first load).
         </p>
         <div>
           <button type="button" className="btn btn-primary" onClick={refresh} disabled={loading}>
