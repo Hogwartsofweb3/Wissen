@@ -13,6 +13,7 @@ import { SolanaLogo } from "./BrandLogos";
 const PRIMARY_NAV = [
   { href: "/", label: "Home" },
   { href: "/issue", label: "Weekly Issue" },
+  { href: "/thesis", label: "Thesis" },
   { href: "/scorecard", label: "Scorecard" },
   { href: "/spotlights", label: "Spotlights" },
   { href: "/gainers", label: "Top Movers" },

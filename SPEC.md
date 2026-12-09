@@ -230,6 +230,7 @@ Rule: a coding agent may only use endpoints marked [CONFIRMED], or must test the
 |---|---|
 | 3 Dec 2026 | Product named Wissen. Track 1. Narrative Rotation Tracker leads. |
 | 3 Dec 2026 | Cache-everything plan dropped after CoinGecko retention reply. Short cache, history on demand, store only our own outputs. |
+| 9 Dec 2026 | Added dedicated **5-Pillar Investment Thesis Builder (`/thesis`, `/api/thesis`)** covering Solana coins/protocols and tokenized stocks (RWAs), combining CoinGecko markets, 90d history, Solana DEX liquidity, supply/FDV, top-10 holders, and authority checks with DefiLlama Solana TVL, stablecoin deposits, and protocol revenue / P/S ratios. |
 | 9 Dec 2026 | Moved Solana stamping to **Mainnet (`mainnet-beta`)** using a dedicated funded burner wallet (`3upKFn17bu2sfaXvkApQoHTMPoCRpDF5JFeRFuCBoj2o`). Public nav simplified to reader pages only: Approval Queue moved to `/admin/approval`, News moved behind the scenes into the **Verify & Share** hub (with X, WhatsApp, and Instagram PNG card export). Plain beginner-friendly English, zero em-dashes, Solana and CoinGecko logos added. |
 | 8 Dec 2026 | Step 1 (test calls) done. See section 7. Universe must be filtered by onchain Solana liquidity, not by category alone. Submission deadline is 15 Dec 23:59 UTC. Owner decision: nothing is cut from this spec. Scope and schedule are to be agreed in a planning session. |
 | 8 Dec 2026 | Language: **TypeScript** (Next.js web app, Solana web3.js for Memo, wallet adapter and Actions/Blinks). |

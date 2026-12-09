@@ -36,6 +36,14 @@ export function HeroCarousel({
       badge: leaderLabel,
     },
     {
+      href: "/thesis",
+      tag: "Investment Thesis",
+      title: "5-Pillar Coin & Stock Check",
+      desc: "Analyze any Solana coin or tokenized stock across cash inflows, liquidity vs volume, P/S revenue, and unlock risks.",
+      cta: "Open Thesis Builder →",
+      badge: "Stock & Flow",
+    },
+    {
       href: "/scorecard",
       tag: "Scorecard",
       title: "Expectation vs Reality",

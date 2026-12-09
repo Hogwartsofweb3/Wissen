@@ -8,6 +8,10 @@ export type MarketRow = {
   name: string;
   current_price: number;
   market_cap: number;
+  fully_diluted_valuation?: number | null;
+  circulating_supply?: number | null;
+  total_supply?: number | null;
+  max_supply?: number | null;
   total_volume: number;
   price_change_percentage_24h_in_currency?: number;
   price_change_percentage_7d_in_currency?: number;

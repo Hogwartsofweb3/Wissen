@@ -680,11 +680,13 @@ export function ScorecardClient({
                     </div>
                   </div>
 
-                  <SourceDrilldown
-                    label="Inspect data sources"
-                    sources={[...p.sources, ...(rec.score?.sources ?? [])]}
-                    note="Entry levels and grading checks are computed strictly in code from CoinGecko responses."
-                  />
+                  <div style={{ paddingBottom: 4 }}>
+                    <SourceDrilldown
+                      label="Inspect data sources"
+                      sources={[...p.sources, ...(rec.score?.sources ?? [])]}
+                      note="Entry levels and grading checks are computed strictly in code from CoinGecko responses."
+                    />
+                  </div>
                 </div>
               </article>
             );
