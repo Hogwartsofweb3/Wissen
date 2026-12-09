@@ -108,7 +108,7 @@ export function buildWeeklyEmailDigest(opts: {
   const { rotation, forecasts, summary, spotlights, weeklyNote } = opts;
   const date = rotation?.generatedAt.slice(0, 10) ?? new Date().toISOString().slice(0, 10);
   const parts: string[] = [
-    `# Wissen Weekly Solana Research — ${date}`,
+    `# Wissen Weekly Solana Research (${date})`,
     `_Solana research that gets graded._`,
     "",
     `## Public Scorecard`,
@@ -162,7 +162,7 @@ export function buildWeeklyEmailDigest(opts: {
     parts.push(`## Daily Spotlights (${spotlights.date})`);
     for (const sp of spotlights.spotlights) {
       parts.push(
-        `- **${sp.name} (${sp.symbol.toUpperCase()})** — ${sp.sector} · 7d ${sp.change7dPct >= 0 ? "+" : ""}${sp.change7dPct.toFixed(1)}% · Solana DEX Liq ${fmtUsd(sp.solanaLiquidityUsd)}`,
+        `- **${sp.name} (${sp.symbol.toUpperCase()})** (${sp.sector}) · 7d ${sp.change7dPct >= 0 ? "+" : ""}${sp.change7dPct.toFixed(1)}% · Solana DEX Liq ${fmtUsd(sp.solanaLiquidityUsd)}`,
       );
     }
     parts.push("");

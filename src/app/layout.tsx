@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { CoinGeckoLogo, SolanaLogo } from "@/components/BrandLogos";
 import { MobileDock } from "@/components/MobileDock";
 import { RotationTicker } from "@/components/RotationTicker";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -12,7 +13,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", weight: ["40
 export const metadata: Metadata = {
   title: "Wissen: Solana research that gets graded",
   description:
-    "Weekly Solana sector rotation, forecasts stamped on Solana and scored against later data. Research, not financial advice.",
+    "Clear weekly Solana sector trends, forecasts locked on Solana Mainnet, and live grading against fresh CoinGecko data. Research only, not financial advice.",
 };
 
 export const viewport: Viewport = {
@@ -34,15 +35,21 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         />
         <SiteHeader />
         <main className="wrap">{children}</main>
-        <div className="wrap">
+        <div className="wrap" style={{ width: "100%" }}>
           <footer className="footer">
-            <span>Research only, not financial advice. Wissen never says &ldquo;buy&rdquo;.</span>
-            <span>
-              Data by{" "}
-              <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
-                CoinGecko API
-              </a>
-              .
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <SolanaLogo size={14} />
+              <span>Research only, not financial advice. Wissen never says &ldquo;buy&rdquo;.</span>
+            </span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <CoinGeckoLogo size={16} />
+              <span>
+                Data by{" "}
+                <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
+                  CoinGecko API
+                </a>
+                .
+              </span>
             </span>
           </footer>
         </div>

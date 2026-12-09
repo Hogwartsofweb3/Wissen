@@ -47,8 +47,11 @@ async function categoryIdSet(category: string, log: SourceLog): Promise<Set<stri
   return new Set(rows.map((r) => r.id));
 }
 
-export async function buildUniverse(opts: { thresholds?: Thresholds; log?: Log } = {}): Promise<UniverseResult> {
+export async function buildUniverse(
+  opts: { thresholds?: Thresholds; maxPages?: number; log?: Log } = {},
+): Promise<UniverseResult> {
   const th = opts.thresholds ?? defaultThresholds;
+  const maxPages = opts.maxPages ?? UNIVERSE.maxPagesPerCategory;
   const say = opts.log ?? (() => undefined);
   const sources = new SourceLog();
   const excluded: Partial<Record<ExclusionReason, number>> = {};
@@ -56,11 +59,11 @@ export async function buildUniverse(opts: { thresholds?: Thresholds; log?: Log }
   const now = new Date();
 
   say("Fetching Solana ecosystem tokens...");
-  const eco: MarketRow[] = await allMarkets(UNIVERSE.baseCategory, UNIVERSE.maxPagesPerCategory, (s) => sources.add(s));
+  const eco: MarketRow[] = await allMarkets(UNIVERSE.baseCategory, maxPages, (s) => sources.add(s));
   say(`  ${eco.length} tokens in ${UNIVERSE.baseCategory}`);
   const last = eco[eco.length - 1];
-  if (eco.length >= UNIVERSE.maxPagesPerCategory * 250 && last && last.market_cap >= UNIVERSE.minMarketCapUsd) {
-    say(`  WARNING: page cap reached while tokens still above the market cap floor. Raise UNIVERSE.maxPagesPerCategory.`);
+  if (eco.length >= maxPages * 250 && last && last.market_cap >= UNIVERSE.minMarketCapUsd) {
+    say(`  WARNING: page cap reached while tokens still above the market cap floor.`);
   }
 
   say("Fetching Solana addresses...");

@@ -13,8 +13,8 @@ export const DEFAULT_RPC_BY_CLUSTER: Record<SolanaCluster, string> = {
 export function resolveCluster(cluster?: SolanaCluster): SolanaCluster {
   if (cluster) return cluster;
   const raw = process.env.SOLANA_CLUSTER?.trim();
-  if (raw === "mainnet-beta") return "mainnet-beta";
-  return "devnet";
+  if (raw === "devnet") return "devnet";
+  return "mainnet-beta";
 }
 
 export function resolveRpcUrl(cluster?: SolanaCluster): string {

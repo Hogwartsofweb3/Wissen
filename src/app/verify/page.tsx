@@ -1,3 +1,4 @@
+import { SolanaLogo } from "@/components/BrandLogos";
 import { VerifyClient } from "@/components/VerifyClient";
 import { listForecasts } from "@/lib/forecasts/store";
 
@@ -12,15 +13,17 @@ export default async function VerifyPage({
   const forecasts = await listForecasts();
 
   return (
-    <section className="hero" style={{ paddingTop: 40 }}>
-      <span className="pill pill-blue">Solana Memo Proof</span>
+    <section className="hero" style={{ paddingTop: 32 }}>
+      <span className="pill pill-blue" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+        <SolanaLogo size={13} />
+        <span>Verify &amp; Share</span>
+      </span>
       <h1 className="page-title">
-        Verify any <em>Wissen stamp.</em>
+        Check the proof, then <em>share it.</em>
       </h1>
       <p className="lead">
-        Don&apos;t trust our scorecard—check the chain. Wissen hashes every forecast into deterministic canonical JSON
-        and posts the SHA-256 digest with the Solana Memo program. Edit a single character in manual mode to watch
-        tamper detection reject it.
+        Never take a crypto call on faith. Pick any Wissen call below to check its numbers against live CoinGecko news
+        and verify its permanent Solana Mainnet stamp. Once verified, share it straight to X, WhatsApp, or Instagram.
       </p>
 
       <VerifyClient forecasts={forecasts} initialForecastId={params.id} />

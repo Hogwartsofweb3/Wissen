@@ -1,9 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ForecastRecord, SolanaCluster } from "@/lib/forecasts/schema";
+import { CoinGeckoLogo, InstagramLogo, SolanaLogo, WhatsAppLogo, XLogo } from "./BrandLogos";
 
 type VerifyApiResponse = {
+  forecastId?: string | null;
+  forecastSummary?: string;
   canonical: string | null;
   computedHash: string | null;
   storedHash: string | null;
@@ -22,10 +26,44 @@ type VerifyApiResponse = {
     hashMatches: boolean | null;
     error?: string;
   } | null;
+  liveNews?: { title: string; url: string; sourceName: string; postedAt: string }[];
+  liveInsights?: { title: string; description: string; postedAt: string }[];
   overallVerified: boolean;
   note?: string;
   error?: string;
 };
+
+/** Converts an SVG card URL into a crisp PNG download right in the browser (ready for Instagram & X). */
+async function downloadCardAsPng(svgUrl: string, filename: string, width: number, height: number) {
+  const res = await fetch(svgUrl);
+  const svgText = await res.text();
+  const blob = new Blob([svgText], { type: "image/svg+xml;charset=utf-8" });
+  const blobUrl = URL.createObjectURL(blob);
+  try {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error("Could not render card image"));
+      img.src = blobUrl;
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas not supported");
+    ctx.drawImage(img, 0, 0, width, height);
+    const pngUrl = canvas.toDataURL("image/png");
+    const a = document.createElement("a");
+    a.href = pngUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } finally {
+    URL.revokeObjectURL(blobUrl);
+  }
+}
 
 export function VerifyClient({
   forecasts,
@@ -41,8 +79,9 @@ export function VerifyClient({
   const [payloadText, setPayloadText] = useState("");
   const [manualHash, setManualHash] = useState("");
   const [signature, setSignature] = useState("");
-  const [cluster, setCluster] = useState<SolanaCluster>("devnet");
+  const [cluster, setCluster] = useState<SolanaCluster>("mainnet-beta");
   const [loading, setLoading] = useState(false);
+  const [downloading, setDownloading] = useState<string | null>(null);
   const [result, setResult] = useState<VerifyApiResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -71,7 +110,6 @@ export function VerifyClient({
     }
   }
 
-  // Auto-verify if navigated from Scorecard with ?id=...
   useEffect(() => {
     if (initialForecastId) {
       setMode("logged");
@@ -100,12 +138,37 @@ export function VerifyClient({
     setPayloadText(JSON.stringify(selectedRecord.payload, null, 2));
     setManualHash(selectedRecord.hash);
     setSignature(selectedRecord.stamp?.signature ?? "");
-    setCluster(selectedRecord.stamp?.cluster ?? "devnet");
+    setCluster(selectedRecord.stamp?.cluster ?? "mainnet-beta");
     setMode("manual");
   }
 
+  const activeForecastId = result?.forecastId || (mode === "logged" ? selectedId : null);
+  const cardWideUrl = activeForecastId
+    ? `/api/card?type=call&id=${encodeURIComponent(activeForecastId)}`
+    : "/api/card?type=scorecard";
+  const cardSquareUrl = `${cardWideUrl}&format=square`;
+
+  const shareText = result?.overallVerified
+    ? `Verified on Solana via Wissen: ${result.forecastSummary || "Solana research that gets graded."} Proof: ${result.onChain?.explorerUrl ?? ""} (Research only, not financial advice. Data by CoinGecko API @coingecko_api @superteam)`
+    : "";
+  const xShareHref = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}`;
+  const waShareHref = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+
+  async function triggerPng(kind: "ig" | "wide") {
+    setDownloading(kind);
+    try {
+      if (kind === "ig") {
+        await downloadCardAsPng(cardSquareUrl, `wissen-${activeForecastId || "scorecard"}-instagram.png`, 1080, 1080);
+      } else {
+        await downloadCardAsPng(cardWideUrl, `wissen-${activeForecastId || "scorecard"}-card.png`, 1200, 630);
+      }
+    } finally {
+      setDownloading(null);
+    }
+  }
+
   return (
-    <div style={{ display: "grid", gap: 24, marginTop: 28 }}>
+    <div style={{ display: "grid", gap: 22, marginTop: 24 }}>
       {/* Mode selector */}
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
         <button
@@ -113,15 +176,18 @@ export function VerifyClient({
           className={`btn${mode === "logged" ? " btn-navy" : ""}`}
           onClick={() => setMode("logged")}
         >
-          Verify a logged forecast
+          Check a Wissen Call
         </button>
         <button
           type="button"
           className={`btn${mode === "manual" ? " btn-navy" : ""}`}
           onClick={() => setMode("manual")}
         >
-          Paste JSON / hash &amp; signature
+          Tamper Test (Paste JSON)
         </button>
+        <Link href="/share" className="btn">
+          Weekly Digest &amp; Cards →
+        </Link>
       </div>
 
       {/* Input form */}
@@ -129,7 +195,7 @@ export function VerifyClient({
         <form onSubmit={handleLoggedSubmit} className="card" style={{ display: "grid", gap: 16 }}>
           <div>
             <label htmlFor="forecast-select" className="stat-label" style={{ display: "block", marginBottom: 8 }}>
-              Select a Wissen forecast
+              Step 1: Pick any Wissen call to verify
             </label>
             <select
               id="forecast-select"
@@ -137,15 +203,15 @@ export function VerifyClient({
               value={selectedId}
               onChange={(e) => setSelectedId(e.target.value)}
             >
-              {forecasts.length === 0 && <option value="">No forecasts logged yet</option>}
+              {forecasts.length === 0 && <option value="">No calls logged yet</option>}
               {forecasts.map((f) => {
                 const name =
                   f.payload.kind === "token"
-                    ? `${f.payload.symbol.toUpperCase()} (${f.payload.sector})`
-                    : `Sector: ${f.payload.sector}`;
+                    ? `${f.payload.tokenName} (${f.payload.symbol.toUpperCase()})`
+                    : `${f.payload.sector} Sector Call`;
                 return (
                   <option key={f.id} value={f.id}>
-                    {f.id} — {name} {f.stamp ? `[stamped on ${f.stamp.cluster}]` : "[unstamped]"}
+                    {name} ({f.stamp ? f.stamp.cluster : "pending"})
                   </option>
                 );
               })}
@@ -155,24 +221,25 @@ export function VerifyClient({
           {selectedRecord && (
             <div className="code-box">
               <div>
-                <strong>Stored SHA-256:</strong> {selectedRecord.hash}
+                <strong>Digital Fingerprint (SHA-256):</strong> {selectedRecord.hash.slice(0, 32)}…
               </div>
               <div>
-                <strong>Solana Tx:</strong>{" "}
+                <strong>Solana Stamp:</strong>{" "}
                 {selectedRecord.stamp
-                  ? `${selectedRecord.stamp.signature} (${selectedRecord.stamp.cluster})`
-                  : "Not stamped yet"}
+                  ? `${selectedRecord.stamp.signature.slice(0, 32)}… (${selectedRecord.stamp.cluster})`
+                  : "Pending stamp"}
               </div>
             </div>
           )}
 
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <button type="submit" className="btn btn-primary" disabled={loading || !selectedId}>
-              {loading ? "Checking Solana RPC…" : "Recompute hash & verify on-chain"}
+              <SolanaLogo size={15} />
+              <span>{loading ? "Checking Solana & Live News…" : "Verify Now"}</span>
             </button>
             {selectedRecord && (
               <button type="button" className="btn" onClick={loadSelectedIntoManual}>
-                Edit / tamper test in manual mode
+                Try editing 1 digit (Tamper Test)
               </button>
             )}
           </div>
@@ -181,7 +248,7 @@ export function VerifyClient({
         <form onSubmit={handleManualSubmit} className="card" style={{ display: "grid", gap: 14 }}>
           <div>
             <label htmlFor="payload-json" className="stat-label" style={{ display: "block", marginBottom: 6 }}>
-              Forecast JSON payload (optional — change even 1 character to test tamper detection)
+              Forecast JSON (change even 1 number to see how Solana catches tampering)
             </label>
             <textarea
               id="payload-json"
@@ -192,15 +259,15 @@ export function VerifyClient({
             />
           </div>
 
-          <div className="grid" style={{ margin: 0 }}>
+          <div className="grid-2" style={{ margin: 0 }}>
             <div>
               <label htmlFor="manual-hash" className="stat-label" style={{ display: "block", marginBottom: 6 }}>
-                Expected SHA-256 hash (optional if JSON provided)
+                Expected SHA-256 fingerprint (optional if JSON provided)
               </label>
               <input
                 id="manual-hash"
                 className="input mono"
-                placeholder="64-character lowercase hex"
+                placeholder="64-character hex string"
                 value={manualHash}
                 onChange={(e) => setManualHash(e.target.value)}
               />
@@ -208,7 +275,7 @@ export function VerifyClient({
 
             <div>
               <label htmlFor="cluster-select" className="stat-label" style={{ display: "block", marginBottom: 6 }}>
-                Solana cluster
+                Solana Network
               </label>
               <select
                 id="cluster-select"
@@ -216,20 +283,20 @@ export function VerifyClient({
                 value={cluster}
                 onChange={(e) => setCluster(e.target.value as SolanaCluster)}
               >
-                <option value="devnet">devnet</option>
-                <option value="mainnet-beta">mainnet-beta</option>
+                <option value="mainnet-beta">Mainnet (mainnet-beta)</option>
+                <option value="devnet">Devnet (test network)</option>
               </select>
             </div>
           </div>
 
           <div>
             <label htmlFor="tx-sig" className="stat-label" style={{ display: "block", marginBottom: 6 }}>
-              Solana Memo transaction signature
+              Solana Transaction Signature
             </label>
             <input
               id="tx-sig"
               className="input mono"
-              placeholder="Base58 Solana transaction signature"
+              placeholder="Paste the Solana transaction signature"
               value={signature}
               onChange={(e) => setSignature(e.target.value)}
             />
@@ -237,7 +304,8 @@ export function VerifyClient({
 
           <div>
             <button type="submit" className="btn btn-primary" disabled={loading}>
-              {loading ? "Checking Solana RPC…" : "Verify against Solana"}
+              <SolanaLogo size={15} />
+              <span>{loading ? "Checking Solana…" : "Verify Against Solana"}</span>
             </button>
           </div>
         </form>
@@ -245,89 +313,177 @@ export function VerifyClient({
 
       {error && (
         <div className="card card-navy" role="alert">
-          <strong>Verification error:</strong> {error}
+          <strong>Could not verify:</strong> {error}
         </div>
       )}
 
-      {/* Verification output */}
+      {/* Verification Result + Share Studio */}
       {result && (
-        <section className="card" aria-live="polite" style={{ display: "grid", gap: 16 }}>
+        <section className="card" aria-live="polite" style={{ display: "grid", gap: 18 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
             <div>
               <div className="stat-label">Verification Result</div>
-              <h2 style={{ margin: "6px 0 0", fontSize: "1.6rem" }}>
-                {result.overallVerified ? "Cryptographic Match Confirmed" : "Not Verified / Mismatch"}
+              <h2 style={{ margin: "6px 0 0", fontSize: "clamp(1.35rem, 4vw, 1.65rem)" }}>
+                {result.overallVerified ? "100% Verified on Solana" : "Mismatch Detected"}
               </h2>
             </div>
 
             {result.overallVerified ? (
               <span className="solana-stamp stamp-animate">
-                <span>◆</span>
-                <span>Verified on Solana · {result.onChain?.cluster}</span>
+                <SolanaLogo size={14} />
+                <span>Verified · {result.onChain?.cluster === "mainnet-beta" ? "Solana Mainnet" : "Solana Devnet"}</span>
               </span>
             ) : (
               <span className="status-badge status-miss">
                 <span>✕</span>
-                <span>Mismatch / Unverified</span>
+                <span>Not Verified</span>
               </span>
             )}
           </div>
 
           {result.note && <p className="muted" style={{ margin: 0 }}>{result.note}</p>}
           {result.onChain?.error && (
-            <p style={{ margin: 0, fontWeight: 700, color: "var(--navy)" }}>Detail: {result.onChain.error}</p>
+            <p style={{ margin: 0, fontWeight: 700, color: "var(--navy)" }}>Reason: {result.onChain.error}</p>
           )}
 
-          <div style={{ display: "grid", gap: 10 }}>
-            {result.computedHash && (
-              <div className="code-box">
-                <strong>Recomputed SHA-256:</strong> {result.computedHash}
-              </div>
-            )}
+          {/* 3-check summary */}
+          <div className="grid-3" style={{ margin: 0 }}>
+            <div className="code-box" style={{ fontFamily: "inherit" }}>
+              <div className="stat-label">1. Hash Match</div>
+              <strong style={{ display: "block", marginTop: 4 }}>
+                {result.onChain?.hashMatches ? "✓ Identical fingerprint" : "✕ Does not match"}
+              </strong>
+              <span className="muted" style={{ fontSize: "0.78rem" }}>
+                Confirms no numbers were edited after posting.
+              </span>
+            </div>
 
-            {result.onChain && (
-              <div className="code-box" style={{ display: "grid", gap: 4 }}>
-                <div>
-                  <strong>On-chain Memo:</strong> {result.onChain.memos.join(" | ") || "(none)"}
-                </div>
-                <div>
-                  <strong>Cluster / Slot:</strong> {result.onChain.cluster} · slot{" "}
-                  <span className="tabular">{result.onChain.slot ?? "—"}</span> · block time{" "}
-                  <span className="tabular">{result.onChain.blockTime ?? "—"}</span>
-                </div>
-                <div>
-                  <strong>Signer:</strong> {result.onChain.signer ?? "—"}
-                </div>
-                <div>
-                  <strong>Hash matches Memo:</strong>{" "}
-                  {result.onChain.hashMatches === null
-                    ? "No expected hash supplied"
-                    : result.onChain.hashMatches
-                      ? "YES — identical 256-bit digest"
-                      : "NO — payload was modified or wrong transaction"}
-                </div>
-              </div>
-            )}
+            <div className="code-box" style={{ fontFamily: "inherit" }}>
+              <div className="stat-label">2. Solana On-Chain Proof</div>
+              <strong style={{ display: "block", marginTop: 4 }}>
+                {result.onChain?.verified ? `✓ Slot ${result.onChain.slot ?? "confirmed"}` : "✕ Not found"}
+              </strong>
+              <span className="muted" style={{ fontSize: "0.78rem" }}>
+                {result.onChain?.blockTime ? new Date(result.onChain.blockTime).toUTCString() : "Timestamp unavailable"}
+              </span>
+            </div>
 
-            {result.canonical && (
-              <details>
-                <summary style={{ cursor: "pointer", fontWeight: 700, fontSize: "0.88rem" }}>
-                  Inspect canonical JSON string (exact bytes hashed with SHA-256)
-                </summary>
-                <div className="code-box" style={{ marginTop: 8 }}>
-                  {result.canonical}
-                </div>
-              </details>
-            )}
+            <div className="code-box" style={{ fontFamily: "inherit" }}>
+              <div className="stat-label">3. Live News Check</div>
+              <strong style={{ display: "block", marginTop: 4 }}>
+                {result.liveNews && result.liveNews.length > 0
+                  ? `✓ ${result.liveNews.length} live headlines`
+                  : "Live CoinGecko check ready"}
+              </strong>
+              <span className="muted" style={{ fontSize: "0.78rem" }}>
+                Cross-checked via CoinGecko /news &amp; /insights.
+              </span>
+            </div>
           </div>
 
-          {result.onChain && (
-            <div>
-              <a href={result.onChain.explorerUrl} target="_blank" rel="noreferrer" className="btn btn-primary btn-sm">
-                Inspect transaction on Solana Explorer ↗
-              </a>
+          {/* Live News cross-check headlines */}
+          {result.liveNews && result.liveNews.length > 0 && (
+            <div style={{ display: "grid", gap: 8 }}>
+              <div className="stat-label" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <CoinGeckoLogo size={14} />
+                <span>Live News Cross-Check (CoinGecko)</span>
+              </div>
+              {result.liveNews.map((n) => (
+                <a
+                  key={n.url}
+                  href={n.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="code-box"
+                  style={{ fontFamily: "inherit", color: "var(--navy)", display: "block" }}
+                >
+                  <strong>{n.title} ↗</strong>
+                  <div className="muted" style={{ fontSize: "0.76rem", marginTop: 3 }}>
+                    {n.sourceName} · {new Date(n.postedAt).toUTCString()}
+                  </div>
+                </a>
+              ))}
             </div>
           )}
+
+          {/* Share unlocked once verified! */}
+          {result.overallVerified && (
+            <div className="card card-tint" style={{ display: "grid", gap: 14 }}>
+              <div>
+                <div className="stat-label">Step 2: Share This Verified Research</div>
+                <h3 style={{ margin: "4px 0 0" }}>Ready for X, WhatsApp, or Instagram</h3>
+              </div>
+
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={cardWideUrl}
+                alt="Verified Wissen Share Card"
+                style={{ width: "100%", maxWidth: 680, borderRadius: 12, display: "block" }}
+              />
+
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                <a href={xShareHref} target="_blank" rel="noreferrer" className="btn btn-navy btn-sm">
+                  <XLogo size={14} />
+                  <span>Share on X</span>
+                </a>
+
+                <a href={waShareHref} target="_blank" rel="noreferrer" className="btn btn-sm">
+                  <WhatsAppLogo size={15} />
+                  <span>Share on WhatsApp</span>
+                </a>
+
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  disabled={downloading !== null}
+                  onClick={() => triggerPng("ig")}
+                >
+                  <InstagramLogo size={15} />
+                  <span>{downloading === "ig" ? "Preparing PNG…" : "Download Instagram Card (PNG)"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={downloading !== null}
+                  onClick={() => triggerPng("wide")}
+                >
+                  <span>{downloading === "wide" ? "Preparing PNG…" : "Download Wide Card (PNG)"}</span>
+                </button>
+
+                {result.onChain && (
+                  <a href={result.onChain.explorerUrl} target="_blank" rel="noreferrer" className="btn btn-sm">
+                    <SolanaLogo size={13} />
+                    <span>Solana Explorer ↗</span>
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Technical details tucked neatly in a collapsible */}
+          <details>
+            <summary style={{ cursor: "pointer", fontWeight: 700, fontSize: "0.86rem" }}>
+              View technical proof details (SHA-256 hash &amp; canonical JSON)
+            </summary>
+            <div className="code-box" style={{ marginTop: 8, display: "grid", gap: 6 }}>
+              {result.computedHash && (
+                <div>
+                  <strong>SHA-256:</strong> {result.computedHash}
+                </div>
+              )}
+              {result.onChain && (
+                <div>
+                  <strong>Memo Text:</strong> {result.onChain.memos.join(" | ") || "(none)"}
+                </div>
+              )}
+              {result.canonical && (
+                <div>
+                  <strong>Canonical JSON:</strong> {result.canonical}
+                </div>
+              )}
+            </div>
+          </details>
         </section>
       )}
     </div>

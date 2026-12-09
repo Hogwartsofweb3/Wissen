@@ -1,3 +1,4 @@
+import { LiveRefreshButton } from "@/components/LiveRefreshButton";
 import { SourceDrilldown } from "@/components/SourceBadge";
 import type { SpotlightsResult } from "@/lib/modules/spotlights";
 import { readShortReport } from "@/lib/reports/cache";
@@ -14,58 +15,49 @@ export default async function SpotlightsPage() {
   const data = await readShortReport<SpotlightsResult>("spotlights-latest");
 
   return (
-    <section className="hero" style={{ paddingTop: 40, display: "grid", gap: 24 }}>
+    <section className="hero" style={{ paddingTop: 32, display: "grid", gap: 24 }}>
       <div>
-        <span className="pill pill-blue">Two Daily Picks · Leading Sectors</span>
+        <span className="pill pill-blue">Two Daily Picks · Safety Checked</span>
         <h1 className="page-title">
-          Altcoin <em>Spotlights.</em>
+          Daily Altcoin <em>Spotlights.</em>
         </h1>
         <p className="lead">
-          Two liquid Solana altcoins per day selected strictly from the leading rotation sectors, screened for onchain
-          Solana DEX liquidity, pool age, holder concentration, and mint/freeze/honeypot authorities. Research only,
-          never financial advice.
+          Two active Solana coins picked each day from the leading sectors. Every pick is checked for real Solana
+          liquidity, pool age, top-10 holder share, and token safety flags. Research only, never financial advice.
         </p>
       </div>
 
       {!data || !data.spotlights.length ? (
-        <div className="card" style={{ display: "grid", gap: 10 }}>
+        <div className="card" style={{ display: "grid", gap: 12 }}>
           <span className="pill pill-blue" style={{ justifySelf: "start" }}>
-            Short-Lived Cache Policy (&lt; 24h)
+            Live CoinGecko Feed
           </span>
-          <h3 style={{ margin: 0 }}>Daily spotlights refresh live from CoinGecko</h3>
+          <h3 style={{ margin: 0 }}>Load today&apos;s two Solana spotlights</h3>
           <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
-            Because raw CoinGecko data is never committed to git, daily spotlights populate once the live data feed is
-            connected. Each spotlight includes Solana DEX liquidity, top-10 holder concentration, and authority flags.
+            Wissen pulls fresh liquidity, holder distribution, and safety checks straight from CoinGecko. Click below to
+            load today&apos;s picks.
           </p>
-          <details>
-            <summary className="muted" style={{ cursor: "pointer", fontSize: "0.78rem", fontWeight: 600 }}>
-              Developer / local CLI note
-            </summary>
-            <p className="muted" style={{ margin: "6px 0 0", fontSize: "0.78rem" }}>
-              Run <span className="mono">npm run issue:build</span> locally with{" "}
-              <span className="mono">COINGECKO_API_KEY</span> set.
-            </p>
-          </details>
+          <LiveRefreshButton endpoint="/api/spotlights?refresh=1" label="Load Today's Spotlights" />
         </div>
       ) : (
         <>
           <div className="card card-tint" style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
             <div>
-              <div className="stat-label">Spotlight Selection Date</div>
+              <div className="stat-label">Spotlight Date</div>
               <strong className="tabular">{data.date}</strong> · Leading sectors:{" "}
               <strong>{data.leadingSectors.join(" & ")}</strong>
             </div>
-            <span className="pill">{data.spotlights.length} daily spotlights</span>
+            <span className="pill">{data.spotlights.length} daily picks</span>
           </div>
 
-          <div className="grid" style={{ margin: 0 }}>
+          <div className="grid-2" style={{ margin: 0 }}>
             {data.spotlights.map((sp) => {
               const up = sp.change7dPct >= 0;
               return (
                 <article key={sp.id} className="card card-lift" style={{ display: "grid", gap: 16 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                     <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                      <span className="pill pill-navy">Spotlight #{sp.slot}</span>
+                      <span className="pill pill-navy">Pick #{sp.slot}</span>
                       <span className="pill pill-blue">{sp.sector}</span>
                     </div>
                     <span className={`status-badge ${up ? "status-hit" : "status-miss"} tabular`} style={{ fontSize: "0.75rem" }}>
@@ -78,11 +70,11 @@ export default async function SpotlightsPage() {
                   </div>
 
                   <div>
-                    <h2 style={{ margin: "0 0 4px", fontSize: "1.5rem", letterSpacing: "-0.02em" }}>
+                    <h2 style={{ margin: "0 0 4px", fontSize: "1.45rem", letterSpacing: "-0.02em" }}>
                       {sp.name} ({sp.symbol.toUpperCase()})
                     </h2>
                     <div className="mono muted" style={{ fontSize: "0.75rem", wordBreak: "break-all" }}>
-                      Solana Mint: {sp.address}
+                      Solana Address: {sp.address}
                     </div>
                   </div>
 
@@ -100,7 +92,7 @@ export default async function SpotlightsPage() {
                       </div>
                     </div>
                     <div className="code-box">
-                      <div className="stat-label">Solana DEX Liq</div>
+                      <div className="stat-label">Solana Liquidity</div>
                       <div className="tabular" style={{ fontSize: "1.05rem", fontWeight: 800, marginTop: 3 }}>
                         {fmtUsd(sp.solanaLiquidityUsd)}{" "}
                         <span className="muted" style={{ fontSize: "0.76rem" }}>
@@ -118,7 +110,7 @@ export default async function SpotlightsPage() {
 
                   <div>
                     <div className="stat-label" style={{ marginBottom: 6 }}>
-                      Onchain Liquidity &amp; Safety Checks Passed
+                      Safety Checks Passed
                     </div>
                     <ul style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 4, fontSize: "0.88rem" }}>
                       {sp.checksPassed.map((c) => (
@@ -129,7 +121,7 @@ export default async function SpotlightsPage() {
 
                   <div>
                     <div className="stat-label" style={{ marginBottom: 6 }}>
-                      Risk Flags
+                      Risk Notes
                     </div>
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                       {sp.security.riskFlags.map((f) => (
@@ -141,7 +133,7 @@ export default async function SpotlightsPage() {
                   </div>
 
                   <p className="muted" style={{ margin: 0, fontSize: "0.78rem" }}>
-                    {sp.disclaimer} Sector {sp.sector} 7d Rotation Delta:{" "}
+                    {sp.disclaimer} Sector {sp.sector} 7-day share change:{" "}
                     <strong>
                       {sp.sectorDeltaPp >= 0 ? "+" : ""}
                       {sp.sectorDeltaPp.toFixed(2)}pp
@@ -154,7 +146,7 @@ export default async function SpotlightsPage() {
           </div>
 
           <SourceDrilldown
-            label="Inspect CoinGecko onchain & market sources behind today's spotlights"
+            label="See CoinGecko data sources behind today's spotlights"
             sources={data.sources.map((s) => ({ endpoint: s.endpoint, fetchedAt: s.lastFetchedAt }))}
           />
         </>

@@ -8,7 +8,7 @@ export const WISSEN_STYLE_PROFILE = {
   name: "Wissen Institutional Solana Research",
   audience: "Solana-focused traders, fund analysts, and protocol builders",
   tone: [
-    "Direct, restrained, evidence-led prose — zero hype, zero emojis, zero exclamation marks.",
+    "Direct, clear, plain English that both beginners and crypto pros understand. Zero hype, zero emojis, zero exclamation marks, and zero em-dashes.",
     "Short sentences with concrete numbers up front. Explain what rotated and whether concentration drove it.",
     "Always frame every view with bull case, bear case, and invalidation level. Never say 'buy' or give financial advice.",
     "End every piece with: 'Research only, not financial advice. Data by CoinGecko API.'",

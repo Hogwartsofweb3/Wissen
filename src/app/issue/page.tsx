@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { LiveRefreshButton } from "@/components/LiveRefreshButton";
 import { RotationChart } from "@/components/RotationChart";
+import { SolanaLogo } from "@/components/BrandLogos";
 import { SourceDrilldown } from "@/components/SourceBadge";
 import { RANKING, SECTOR_PRIORITY, UNIVERSE } from "@/lib/config";
 import { listForecasts } from "@/lib/forecasts/store";
@@ -25,25 +27,25 @@ export default async function WeeklyIssuePage() {
   const latestThesis = forecasts.find((f) => f.payload.kind === "token") ?? null;
 
   return (
-    <section className="hero" style={{ paddingTop: 40, display: "grid", gap: 26 }}>
+    <section className="hero" style={{ paddingTop: 32, display: "grid", gap: 24 }}>
       <div>
         <span className="pill pill-blue">Weekly Research Issue</span>
         <h1 className="page-title">
-          Solana Narrative <em>Rotation.</em>
+          Where money is moving on <em>Solana.</em>
         </h1>
         <p className="lead">
-          Each token is counted once under its primary sector (priority: {SECTOR_PRIORITY.join(" → ")}). Sectors with
-          fewer than {RANKING.minTokensPerSector} liquid tokens are flagged thin and excluded from leadership.
+          Each coin is counted once under its main category ({SECTOR_PRIORITY.join(", ")}). Any category with fewer than{" "}
+          {RANKING.minTokensPerSector} active coins is marked thin so a single coin cannot distort the leaderboard.
         </p>
       </div>
 
-      {/* Published universe config strip (SPEC Section 5) */}
+      {/* Published universe config strip */}
       <div className="card card-tint" style={{ display: "grid", gap: 6 }}>
-        <div className="stat-label">Universe Filter Thresholds (config.ts)</div>
-        <div className="tabular" style={{ fontSize: "0.9rem", fontWeight: 700 }}>
-          Solana DEX Liquidity ≥ {fmtUsd(UNIVERSE.minSolanaLiquidityUsd)} · 24h Volume ≥{" "}
-          {fmtUsd(UNIVERSE.minSolanaVolume24hUsd)} · Pool Age ≥ {UNIVERSE.minPoolAgeDays}d · Market Cap ≥{" "}
-          {fmtUsd(UNIVERSE.minMarketCapUsd)} · Excludes: {UNIVERSE.excludeCategories.join(", ")}
+        <div className="stat-label">Safety Filters Applied to Every Coin</div>
+        <div className="tabular" style={{ fontSize: "0.88rem", fontWeight: 700 }}>
+          Solana Liquidity ≥ {fmtUsd(UNIVERSE.minSolanaLiquidityUsd)} · Daily Volume ≥{" "}
+          {fmtUsd(UNIVERSE.minSolanaVolume24hUsd)} · Pool Age ≥ {UNIVERSE.minPoolAgeDays} days · Market Cap ≥{" "}
+          {fmtUsd(UNIVERSE.minMarketCapUsd)}
         </div>
       </div>
 
@@ -58,80 +60,53 @@ export default async function WeeklyIssuePage() {
           sources={rotation.sources.map((s) => ({ endpoint: s.endpoint, fetchedAt: s.lastFetchedAt }))}
         />
       ) : (
-        <div className="card" style={{ display: "grid", gap: 10 }}>
+        <div className="card" style={{ display: "grid", gap: 12 }}>
           <span className="pill pill-blue" style={{ justifySelf: "start" }}>
-            Short-Lived Cache Policy (&lt; 24h)
+            Live CoinGecko Feed
           </span>
-          <h3 style={{ margin: 0 }}>Weekly rotation data refreshes on demand</h3>
+          <h3 style={{ margin: 0 }}>Load this week&apos;s live Solana sector chart</h3>
           <p className="muted" style={{ margin: 0, lineHeight: 1.55 }}>
-            Wissen never commits CoinGecko market responses to the repo. Live rotation charts appear automatically once
-            connected to your API key—meanwhile, you can still inspect the Weekly Note, stamped Weekly Thesis, and
-            public Scorecard below.
+            Wissen fetches fresh market share data directly from CoinGecko instead of storing stale tables. Click below
+            to pull the latest 7-day sector rotation chart.
           </p>
-          <details>
-            <summary className="muted" style={{ cursor: "pointer", fontSize: "0.78rem", fontWeight: 600 }}>
-              Developer / local CLI note
-            </summary>
-            <p className="muted" style={{ margin: "6px 0 0", fontSize: "0.78rem" }}>
-              Run <span className="mono">npm run issue:build</span> (or <span className="mono">npm run rotation</span>)
-              locally with <span className="mono">COINGECKO_API_KEY</span> set.
-            </p>
-          </details>
+          <LiveRefreshButton endpoint="/api/issue?refresh=1" label="Load Live Weekly Rotation" />
         </div>
       )}
 
-      {/* Weekly Narrative Note (Rule 4: only shows published state if human-approved) */}
-      <section className="card" style={{ display: "grid", gap: 14 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
-          <div>
-            <span className="pill">Weekly Narrative Note</span>
-            <h2 style={{ margin: "8px 0 0", fontSize: "1.45rem" }}>
-              {weeklyNote ? weeklyNote.title : "No weekly note drafted yet"}
-            </h2>
+      {/* Weekly Summary Note */}
+      {weeklyNote && (
+        <section className="card" style={{ display: "grid", gap: 14 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+            <div>
+              <span className="pill">Weekly Plain-English Summary</span>
+              <h2 style={{ margin: "8px 0 0", fontSize: "1.4rem" }}>{weeklyNote.title}</h2>
+            </div>
+
+            <Link href="/verify" className="btn btn-sm btn-primary">
+              Verify &amp; Share →
+            </Link>
           </div>
 
-          {weeklyNote && (
-            <Link href="/approval" className="btn btn-sm">
-              {weeklyNote.status === "approved" ? "✓ Human Approved" : "Review in Approval Queue →"}
-            </Link>
-          )}
-        </div>
+          <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.65, fontSize: "0.96rem" }}>{weeklyNote.body}</div>
+          <SourceDrilldown label="See the CoinGecko data behind this summary" sources={weeklyNote.sources} />
+        </section>
+      )}
 
-        {weeklyNote ? (
-          <>
-            <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.65, fontSize: "0.98rem" }}>{weeklyNote.body}</div>
-            <div className="muted" style={{ fontSize: "0.8rem" }}>
-              Status: <strong>{weeklyNote.status}</strong> · Number-Check:{" "}
-              <strong>
-                {weeklyNote.numberCheck.passed
-                  ? `PASSED (${weeklyNote.numberCheck.checkedCount}/${weeklyNote.numberCheck.checkedCount} verified)`
-                  : "REJECTED"}
-              </strong>
-            </div>
-            <SourceDrilldown label="Inspect sources behind the weekly note" sources={weeklyNote.sources} />
-          </>
-        ) : (
-          <p className="muted" style={{ margin: 0 }}>
-            Run <span className="mono">npm run draft:weekly</span> to generate a Number-Checked weekly note.
-          </p>
-        )}
-      </section>
-
-      {/* Protocol Comparison (Top 3 inside winning sector, SPEC Section 3.2) */}
+      {/* Protocol Comparison */}
       <section className="card" style={{ display: "grid", gap: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 10 }}>
           <div>
-            <span className="pill pill-blue">Protocol Comparison · Winning Sector</span>
-            <h2 style={{ margin: "8px 0 4px", fontSize: "1.45rem" }}>
-              Top 3 in {comparison?.winningSector ?? rotation?.report.leader ?? "Winning Sector"}
+            <span className="pill pill-blue">Top 3 Comparison</span>
+            <h2 style={{ margin: "8px 0 4px", fontSize: "1.4rem" }}>
+              Top 3 coins in {comparison?.winningSector ?? rotation?.report.leader ?? "this week's leading sector"}
             </h2>
             <p className="muted" style={{ margin: 0, fontSize: "0.88rem" }}>
-              Side-by-side market cap, Solana DEX liquidity depth, top-10 holder concentration, and onchain security checks.
+              Side-by-side look at size, 7-day price move, Solana liquidity, top-10 holder share, and safety checks.
             </p>
           </div>
           {comparison && (
             <span className="pill pill-navy tabular">
-              Sector Delta: {comparison.sectorDeltaPp >= 0 ? "+" : ""}
+              Sector Change: {comparison.sectorDeltaPp >= 0 ? "+" : ""}
               {comparison.sectorDeltaPp.toFixed(2)}pp
             </span>
           )}
@@ -144,13 +119,13 @@ export default async function WeeklyIssuePage() {
                 <thead>
                   <tr style={{ borderBottom: "1.75px solid var(--navy)", textAlign: "left" }}>
                     <th style={{ padding: "8px 6px" }}>#</th>
-                    <th style={{ padding: "8px 6px" }}>Protocol / Token</th>
+                    <th style={{ padding: "8px 6px" }}>Coin</th>
                     <th style={{ padding: "8px 6px" }}>Market Cap</th>
                     <th style={{ padding: "8px 6px" }}>Sector Share</th>
                     <th style={{ padding: "8px 6px" }}>7d Move</th>
-                    <th style={{ padding: "8px 6px" }}>Solana Liq (Liq/MCap)</th>
+                    <th style={{ padding: "8px 6px" }}>Solana Liquidity</th>
                     <th style={{ padding: "8px 6px" }}>Top-10 Holders</th>
-                    <th style={{ padding: "8px 6px" }}>Onchain Risk Flags</th>
+                    <th style={{ padding: "8px 6px" }}>Safety Notes</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -180,7 +155,7 @@ export default async function WeeklyIssuePage() {
                         <span className="muted">({p.liquidityToMcapPct.toFixed(2)}%)</span>
                       </td>
                       <td className="tabular" style={{ padding: "10px 6px" }}>
-                        {p.security.top10HoldersPct !== null ? `${p.security.top10HoldersPct.toFixed(1)}%` : "—"}
+                        {p.security.top10HoldersPct !== null ? `${p.security.top10HoldersPct.toFixed(1)}%` : "n/a"}
                       </td>
                       <td style={{ padding: "10px 6px", fontSize: "0.8rem" }}>
                         {p.security.riskFlags.join(" · ")}
@@ -207,23 +182,23 @@ export default async function WeeklyIssuePage() {
                     </span>
                   </div>
                   <div className="tabular muted" style={{ fontSize: "0.78rem", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
-                    <span>MCap: {fmtUsd(p.marketCapUsd)}</span>
+                    <span>Market Cap: {fmtUsd(p.marketCapUsd)}</span>
                     <span>Sector Share: {p.shareOfSectorPct.toFixed(1)}%</span>
-                    <span>Sol Liq: {fmtUsd(p.solanaLiquidityUsd)}</span>
-                    <span>Top-10: {p.security.top10HoldersPct !== null ? `${p.security.top10HoldersPct.toFixed(1)}%` : "—"}</span>
+                    <span>Solana Liq: {fmtUsd(p.solanaLiquidityUsd)}</span>
+                    <span>Top-10: {p.security.top10HoldersPct !== null ? `${p.security.top10HoldersPct.toFixed(1)}%` : "n/a"}</span>
                   </div>
                   <div style={{ fontSize: "0.76rem", color: "var(--navy)" }}>{p.security.riskFlags.join(" · ")}</div>
                 </div>
               ))}
             </div>
             <SourceDrilldown
-              label="Inspect CoinGecko onchain & market sources"
+              label="See CoinGecko data sources"
               sources={comparison.sources.map((s) => ({ endpoint: s.endpoint, fetchedAt: s.lastFetchedAt }))}
             />
           </>
         ) : (
           <p className="muted" style={{ margin: 0 }}>
-            Top-3 protocol comparison populates automatically alongside the weekly rotation refresh.
+            Click &ldquo;Load Live Weekly Rotation&rdquo; above to pull the latest Top 3 comparison.
           </p>
         )}
       </section>
@@ -234,25 +209,25 @@ export default async function WeeklyIssuePage() {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
             <div>
               <div className="stat-label" style={{ color: "#9eb8ee" }}>
-                Weekly Thesis · Stamped Forecast
+                Weekly Focus Idea · Locked on Solana
               </div>
-              <h2 style={{ margin: "6px 0 0", fontSize: "1.5rem", color: "#ffffff" }}>
+              <h2 style={{ margin: "6px 0 0", fontSize: "1.45rem", color: "#ffffff" }}>
                 {latestThesis.payload.tokenName} ({latestThesis.payload.symbol.toUpperCase()}) ·{" "}
                 {latestThesis.payload.sector}
               </h2>
             </div>
             {latestThesis.stamp && (
               <span className="solana-stamp">
-                <span>◆</span>
-                <span>Verified on Solana ({latestThesis.stamp.cluster})</span>
+                <SolanaLogo size={13} />
+                <span>{latestThesis.stamp.cluster === "mainnet-beta" ? "Solana Mainnet" : "Solana Devnet"}</span>
               </span>
             )}
           </div>
 
           <p style={{ margin: 0, lineHeight: 1.6 }}>
-            <strong>Entry:</strong> ${latestThesis.payload.entryPriceUsd} · <strong>Target:</strong> $
-            {latestThesis.payload.targetPriceUsd} · <strong>Invalidation:</strong> $
-            {latestThesis.payload.invalidationPriceUsd} ({latestThesis.payload.horizonDays}d horizon)
+            <strong>Starting price:</strong> ${latestThesis.payload.entryPriceUsd} · <strong>Goal price:</strong> $
+            {latestThesis.payload.targetPriceUsd} · <strong>Wrong if below:</strong> $
+            {latestThesis.payload.invalidationPriceUsd} ({latestThesis.payload.horizonDays} days)
           </p>
           <p style={{ margin: 0, lineHeight: 1.55 }}>{latestThesis.payload.bullCase}</p>
 
@@ -261,7 +236,7 @@ export default async function WeeklyIssuePage() {
               Track on Scorecard →
             </Link>
             <Link href={`/verify?id=${encodeURIComponent(latestThesis.id)}`} className="btn btn-sm">
-              Verify Solana Memo Stamp
+              Verify &amp; Share
             </Link>
           </div>
         </section>

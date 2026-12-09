@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { insights, news } from "@/lib/coingecko/endpoints";
 import { hashForecastPayload } from "@/lib/forecasts/hash";
 import { SolanaClusterSchema } from "@/lib/forecasts/schema";
 import { getForecast } from "@/lib/forecasts/store";
@@ -9,7 +10,6 @@ export const dynamic = "force-dynamic";
 
 const VerifyBodySchema = z.object({
   forecastId: z.string().min(1).optional(),
-  /** Raw JSON string or object of a forecast payload to canonicalize and hash. */
   payload: z.union([z.string(), z.record(z.string(), z.unknown())]).optional(),
   hash: z.string().optional(),
   signature: z.string().optional(),
@@ -26,6 +26,9 @@ export async function POST(req: NextRequest) {
     let storedHash: string | null = null;
     let signature = body.signature?.trim() || "";
     let cluster = body.cluster;
+    let lookupCoinId = "solana";
+    let forecastSummary = "";
+    let forecastId: string | null = body.forecastId ?? null;
 
     if (body.forecastId) {
       const rec = await getForecast(body.forecastId);
@@ -38,6 +41,14 @@ export async function POST(req: NextRequest) {
       storedHash = rec.hash;
       if (!signature && rec.stamp) signature = rec.stamp.signature;
       if (!cluster && rec.stamp) cluster = rec.stamp.cluster;
+
+      if (rec.payload.kind === "token") {
+        lookupCoinId = rec.payload.tokenId;
+        forecastSummary = `${rec.payload.tokenName} (${rec.payload.symbol.toUpperCase()}): Entry $${rec.payload.entryPriceUsd}, Target $${rec.payload.targetPriceUsd}, Wrong below $${rec.payload.invalidationPriceUsd}.`;
+      } else {
+        lookupCoinId = "solana";
+        forecastSummary = `${rec.payload.sector} sector rotation call: baseline ${rec.payload.baselineSharePct.toFixed(1)}% share, goal +${rec.payload.targetDeltaPp.toFixed(2)}pp over ${rec.payload.horizonDays} days.`;
+      }
     } else if (body.payload !== undefined) {
       const obj = typeof body.payload === "string" ? JSON.parse(body.payload) : body.payload;
       const hashed = hashForecastPayload(obj);
@@ -47,17 +58,54 @@ export async function POST(req: NextRequest) {
 
     const expectedHash = (computedHash || body.hash || "").trim().toLowerCase() || undefined;
     const localIntegrityMatch =
-      storedHash && computedHash ? storedHash === computedHash : body.hash && computedHash ? body.hash.trim().toLowerCase() === computedHash : null;
+      storedHash && computedHash
+        ? storedHash === computedHash
+        : body.hash && computedHash
+          ? body.hash.trim().toLowerCase() === computedHash
+          : null;
+
+    // Cross-check live CoinGecko /news & /insights around the token or Solana ecosystem
+    let liveNews: { title: string; url: string; sourceName: string; postedAt: string }[] = [];
+    let liveInsights: { title: string; description: string; postedAt: string }[] = [];
+    if (process.env.COINGECKO_API_KEY?.trim()) {
+      try {
+        const n = await news(lookupCoinId);
+        const list = n.data.length ? n.data : (await news("solana")).data;
+        liveNews = list.slice(0, 3).map((item) => ({
+          title: item.title,
+          url: item.url,
+          sourceName: item.source_name,
+          postedAt: item.posted_at,
+        }));
+      } catch {
+        // non-fatal
+      }
+      try {
+        const ins = await insights(lookupCoinId);
+        const list = ins.data.length ? ins.data : (await insights("solana")).data;
+        liveInsights = list.slice(0, 2).map((item) => ({
+          title: item.title,
+          description: item.description,
+          postedAt: item.posted_at,
+        }));
+      } catch {
+        // non-fatal
+      }
+    }
 
     if (!signature) {
       return NextResponse.json({
+        forecastId,
+        forecastSummary,
         canonical,
         computedHash,
         storedHash,
         localIntegrityMatch,
         onChain: null,
+        liveNews,
+        liveInsights,
         overallVerified: false,
-        note: "Hash computed locally. Provide a Solana transaction signature to verify on-chain.",
+        note: "Hash computed locally. Add a Solana transaction signature to check it on-chain.",
       });
     }
 
@@ -71,11 +119,15 @@ export async function POST(req: NextRequest) {
       onChain.verified && (localIntegrityMatch === null ? true : localIntegrityMatch);
 
     return NextResponse.json({
+      forecastId,
+      forecastSummary,
       canonical,
       computedHash,
       storedHash,
       localIntegrityMatch,
       onChain,
+      liveNews,
+      liveInsights,
       overallVerified,
     });
   } catch (err) {

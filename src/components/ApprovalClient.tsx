@@ -139,7 +139,7 @@ function DraftCard({
               <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
                 {check.rejected.map((r, i) => (
                   <li key={`${r.raw}-${i}`}>
-                    <span className="mono">{r.raw}</span> — &ldquo;{r.context}&rdquo;
+                    <span className="mono">{r.raw}</span>: &ldquo;{r.context}&rdquo;
                   </li>
                 ))}
               </ul>
@@ -193,7 +193,7 @@ function DraftCard({
                 <strong>Result:</strong>{" "}
                 {sandboxCheck.passed
                   ? `PASSED (${sandboxCheck.checkedCount} figures verified against JSON)`
-                  : `REJECTED — ${sandboxCheck.rejected.map((r) => `"${r.raw}"`).join(", ")} ${sandboxCheck.complianceViolations.join(" ")}`}
+                  : `REJECTED: ${sandboxCheck.rejected.map((r) => `"${r.raw}"`).join(", ")} ${sandboxCheck.complianceViolations.join(" ")}`}
               </div>
             )}
           </div>

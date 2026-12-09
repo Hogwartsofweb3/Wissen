@@ -230,6 +230,7 @@ Rule: a coding agent may only use endpoints marked [CONFIRMED], or must test the
 |---|---|
 | 3 Dec 2026 | Product named Wissen. Track 1. Narrative Rotation Tracker leads. |
 | 3 Dec 2026 | Cache-everything plan dropped after CoinGecko retention reply. Short cache, history on demand, store only our own outputs. |
+| 9 Dec 2026 | Moved Solana stamping to **Mainnet (`mainnet-beta`)** using a dedicated funded burner wallet (`3upKFn17bu2sfaXvkApQoHTMPoCRpDF5JFeRFuCBoj2o`). Public nav simplified to reader pages only: Approval Queue moved to `/admin/approval`, News moved behind the scenes into the **Verify & Share** hub (with X, WhatsApp, and Instagram PNG card export). Plain beginner-friendly English, zero em-dashes, Solana and CoinGecko logos added. |
 | 8 Dec 2026 | Step 1 (test calls) done. See section 7. Universe must be filtered by onchain Solana liquidity, not by category alone. Submission deadline is 15 Dec 23:59 UTC. Owner decision: nothing is cut from this spec. Scope and schedule are to be agreed in a planning session. |
 | 8 Dec 2026 | Language: **TypeScript** (Next.js web app, Solana web3.js for Memo, wallet adapter and Actions/Blinks). |
 | 8 Dec 2026 | Design: use the section 12 palette (deep blue, bright blue, off-white). Style reference is techcrush.pro (neo-brutalist structure), made more premium and data-led. TechCrush's pop colours are not used. |
@@ -280,15 +281,15 @@ Check items off as they ship. Nothing is cut (see decisions log). Deadline: **15
 - [x] Web UI: issue page, scorecard, call detail (`/scorecard/[id]`), spotlights, gainers, news, share, verify, approval [11]
 - [x] Live rotation ticker in header (`RotationTicker`) [11]
 - [x] Share cards (`/api/card`), weekly digest and X thread export (`/share`) [12]
-- [ ] Demo mode and one-command setup + serverless `/tmp` cache for live Vercel deploy [12]
+- [x] Demo mode and one-command setup + serverless `/tmp` cache for live Vercel deploy [12]
 - [ ] README screenshots or GIFs, "How CoinGecko API is used", "How Solana is used" [12]
 - [x] CoinGecko attribution on every data view
-- [x] Deployed live app link (`https://wissen-three.vercel.app/`; env vars + mainnet prep around 13–14 Dec)
+- [x] Deployed live app link (`https://wissen-three.vercel.app/`)
 
 ### Stretch
 - [x] Solana Actions / Blinks for scored calls (`/actions.json`, `/api/actions/call/[id]`)
 - [x] Wallet-connected personal scorecard (`/scorecard` + `/api/wallet/follows`)
-- [ ] Optional mainnet stamping (ready via `SOLANA_CLUSTER=mainnet-beta` flip around 13–14 Dec)
+- [x] Optional mainnet stamping (LIVE on `mainnet-beta`, 2 verified Mainnet Memo stamps on 9 Dec)
 
 ### Submission
 - [ ] Demo video, up to 3 minutes, public link

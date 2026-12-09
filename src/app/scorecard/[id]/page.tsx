@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SolanaLogo } from "@/components/BrandLogos";
 import { SourceDrilldown } from "@/components/SourceBadge";
 import { hashForecastPayload } from "@/lib/forecasts/hash";
 import { getForecast } from "@/lib/forecasts/store";
@@ -38,8 +39,8 @@ export default async function CallDetailPage({
           <span className="pill pill-blue">{p.kind === "token" ? "Token Thesis" : "Sector Rotation Call"}</span>
           {rec.stamp && (
             <span className="solana-stamp stamp-animate">
-              <span>◆</span>
-              <span>Verified on Solana ({rec.stamp.cluster})</span>
+              <SolanaLogo size={13} />
+              <span>{rec.stamp.cluster === "mainnet-beta" ? "Solana Mainnet" : "Solana Devnet"}</span>
             </span>
           )}
         </div>
@@ -87,7 +88,7 @@ export default async function CallDetailPage({
               <div className="code-box">
                 <div className="stat-label">Latest Price</div>
                 <div className="tabular" style={{ fontSize: "1.3rem", fontWeight: 800, marginTop: 4 }}>
-                  {rec.score?.currentPriceUsd ? `$${rec.score.currentPriceUsd.toPrecision(5)}` : "—"}
+                  {rec.score?.currentPriceUsd ? `$${rec.score.currentPriceUsd.toPrecision(5)}` : "Pending"}
                 </div>
               </div>
             </div>
@@ -223,7 +224,7 @@ export default async function CallDetailPage({
           <div className="stat-label">Grading History ({rec.scoreHistory.length})</div>
           {rec.scoreHistory.map((sc, i) => (
             <div key={`${sc.scoredAt}-${i}`} className="code-box">
-              <strong>{sc.status}</strong> · {new Date(sc.scoredAt).toUTCString()} — {sc.reason}
+              <strong>{sc.status}</strong> · {new Date(sc.scoredAt).toUTCString()}: {sc.reason}
             </div>
           ))}
         </div>

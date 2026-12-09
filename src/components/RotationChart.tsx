@@ -210,7 +210,7 @@ export function RotationChart({
                       <span className="muted tabular">({s.largest.shareOfSectorPct.toFixed(0)}%)</span>
                     </span>
                   ) : (
-                    "—"
+                    "n/a"
                   )}
                 </td>
               </tr>

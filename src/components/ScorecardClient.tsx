@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { ForecastRecord, ForecastStatus } from "@/lib/forecasts/schema";
 import type { ScorecardSummary } from "@/lib/forecasts/store";
+import { SolanaLogo } from "./BrandLogos";
 import { SourceDrilldown } from "./SourceBadge";
 
 type SolanaProvider = {
@@ -187,7 +188,7 @@ export function ScorecardClient({
     setWalletError(null);
     const provider = window.solana || window.solflare;
     if (!provider) {
-      setWalletError("No Phantom/Solflare extension detected—paste any Solana address below to preview Personal Scorecard.");
+      setWalletError("No Phantom or Solflare extension detected. Paste any Solana address below to preview your Personal Scorecard.");
       return;
     }
     try {
@@ -455,8 +456,8 @@ export function ScorecardClient({
                     {rec.stamp ? (
                       <Link href={`/verify?id=${encodeURIComponent(rec.id)}`} style={{ textDecoration: "none" }}>
                         <span className="solana-stamp">
-                          <span>◆</span>
-                          <span>Verified on Solana ({rec.stamp.cluster})</span>
+                          <SolanaLogo size={13} />
+                          <span>{rec.stamp.cluster === "mainnet-beta" ? "Solana Mainnet" : "Solana Devnet"}</span>
                         </span>
                       </Link>
                     ) : (
@@ -506,7 +507,7 @@ export function ScorecardClient({
                       <div className="code-box">
                         <div className="stat-label">Latest Scored</div>
                         <div className="tabular" style={{ fontSize: "1.15rem", fontWeight: 800, marginTop: 4 }}>
-                          {rec.score?.currentPriceUsd ? fmtUsd(rec.score.currentPriceUsd) : "—"}
+                          {rec.score?.currentPriceUsd ? fmtUsd(rec.score.currentPriceUsd) : "Pending"}
                           {rec.score?.returnPct !== undefined && (
                             <span style={{ fontSize: "0.82rem", marginLeft: 6, color: "var(--blue)" }}>
                               ({fmtPct(rec.score.returnPct)})
@@ -582,7 +583,7 @@ export function ScorecardClient({
                       <div className="code-box">
                         <div className="stat-label">Latest Delta</div>
                         <div className="tabular" style={{ fontSize: "1.15rem", fontWeight: 800, marginTop: 4 }}>
-                          {rec.score?.actualDeltaPp !== undefined ? fmtPp(rec.score.actualDeltaPp) : "—"}
+                          {rec.score?.actualDeltaPp !== undefined ? fmtPp(rec.score.actualDeltaPp) : "Pending"}
                         </div>
                       </div>
                     </div>

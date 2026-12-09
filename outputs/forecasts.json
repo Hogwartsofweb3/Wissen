@@ -1,20 +1,20 @@
 [
   {
-    "id": "w-2026-12-08-sector-rwa",
-    "hash": "c4ec9303224e455552de2e9c5bfdb46dae4cc38135d99367871c1eebb6ea1335",
+    "id": "w-2026-12-09-sector-rwa",
+    "hash": "c31253a3f62e243c60f1d0294decdd9827eea29661c7a8a62970c65a414ae139",
     "payload": {
       "version": 1,
       "kind": "sector",
-      "id": "w-2026-12-08-sector-rwa",
-      "createdAt": "2026-12-08T21:18:33.442Z",
-      "expiresAt": "2026-12-15T21:18:33.442Z",
+      "id": "w-2026-12-09-sector-rwa",
+      "createdAt": "2026-12-09T16:52:11.928Z",
+      "expiresAt": "2026-12-16T16:52:11.928Z",
       "horizonDays": 7,
       "sector": "RWA",
       "expectedDirection": "gain",
       "baselineSharePct": 13.61,
       "targetDeltaPp": 0.25,
-      "rationale": "RWA leads Solana sector rotation at 13.61% tracked share (+0.71pp week-on-week across 29 liquid tokens), holding +0.71pp even excluding its largest token (NVDAX).",
-      "invalidationNote": "RWA 7-day Rotation Delta finishes below +0.25pp at the 7-day horizon.",
+      "rationale": "RWA leads Solana sector rotation this week at 13.61% of tracked market cap (+0.71 percentage points across 29 liquid tokens). Even without its largest token (NVDAX), the sector still gained +0.71 percentage points.",
+      "invalidationNote": "Wrong if RWA finishes below +0.25 percentage points over the 7-day window.",
       "sources": [
         {
           "endpoint": "/coins/list",
@@ -32,27 +32,27 @@
       "disclaimer": "Research only, not financial advice."
     },
     "stamp": {
-      "cluster": "devnet",
+      "cluster": "mainnet-beta",
       "programId": "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr",
-      "signature": "mfzJBeW7D2V2smz8oDoMY7V1oBoVQpLcsp1ec6q9W4pAyR3LgxbMfwrQuX7qCzQUyeYCsVR3ijHg88QuGdnF3ir",
-      "memoText": "wissen:v1|w-2026-12-08-sector-rwa|c4ec9303224e455552de2e9c5bfdb46dae4cc38135d99367871c1eebb6ea1335",
-      "signer": "3qgHuSzEu4S1btarM82uvfvm1X6VeTtwJ5EHxT4Qr1Sn",
-      "slot": 530955395,
-      "stampedAt": "2026-12-08T21:18:44.000Z",
-      "explorerUrl": "https://explorer.solana.com/tx/mfzJBeW7D2V2smz8oDoMY7V1oBoVQpLcsp1ec6q9W4pAyR3LgxbMfwrQuX7qCzQUyeYCsVR3ijHg88QuGdnF3ir?cluster=devnet"
+      "signature": "5CwB6gmbDB3VgELp48graFZ7FQD5yCRgbffhLHckfU7Ju4WWVq3Xh48wd8HktJCujSWfHJ8fkitnZ7dGYCesrUY8",
+      "memoText": "wissen:v1|w-2026-12-09-sector-rwa|c31253a3f62e243c60f1d0294decdd9827eea29661c7a8a62970c65a414ae139",
+      "signer": "3upKFn17bu2sfaXvkApQoHTMPoCRpDF5JFeRFuCBoj2o",
+      "slot": 479470554,
+      "stampedAt": "2026-12-09T16:52:16.000Z",
+      "explorerUrl": "https://explorer.solana.com/tx/5CwB6gmbDB3VgELp48graFZ7FQD5yCRgbffhLHckfU7Ju4WWVq3Xh48wd8HktJCujSWfHJ8fkitnZ7dGYCesrUY8"
     },
     "score": null,
     "scoreHistory": []
   },
   {
-    "id": "w-2026-12-08-token-cards",
-    "hash": "ebf4002505be6595373151e76a376e700316a6f2277feeb1760829773d4597f4",
+    "id": "w-2026-12-09-token-cards",
+    "hash": "693efd34e2d03a2c3bf3f98b8e65923f038d1b8006bf279a9236085edba1d75e",
     "payload": {
       "version": 1,
       "kind": "token",
-      "id": "w-2026-12-08-token-cards",
-      "createdAt": "2026-12-08T21:18:33.442Z",
-      "expiresAt": "2026-12-15T21:18:33.442Z",
+      "id": "w-2026-12-09-token-cards",
+      "createdAt": "2026-12-09T16:52:11.928Z",
+      "expiresAt": "2026-12-16T16:52:11.928Z",
       "horizonDays": 7,
       "sector": "RWA",
       "tokenId": "collector-crypt",
@@ -60,72 +60,72 @@
       "tokenName": "Collector Crypt",
       "solanaAddress": "CARDSccUMFKoPRZxt5vt3ksUbxEFEcnZ3H2pd3dKxYjp",
       "direction": "upside",
-      "entryPriceUsd": 0.12862,
-      "targetPriceUsd": 0.15177,
-      "invalidationPriceUsd": 0.11319,
-      "bullCase": "Leading Solana-native RWA protocol token inside the week's strongest sector (+0.71pp Rotation Delta) with active Solana DEX liquidity and $115.3M market cap.",
-      "bearCase": "Broad Solana drawdown pushed 7-day price performance to -23.8%; thin risk appetite could extend downside below invalidation.",
+      "entryPriceUsd": 0.13613,
+      "targetPriceUsd": 0.16063,
+      "invalidationPriceUsd": 0.11979,
+      "bullCase": "One of the top Solana tokens inside this week's leading RWA sector (+0.71 percentage points share gain), backed by real Solana DEX liquidity and a $122.0M market cap.",
+      "bearCase": "Recent 7-day price performance is -18.2%. If broader Solana market weakness continues, price could drop below the $0.11979 invalidation level.",
       "riskFlags": [
-        "Honeypot warning flagged onchain"
+        "Flagged as potential honeypot onchain"
       ],
       "sources": [
         {
           "endpoint": "/coins/markets?vs_currency=usd&ids=collector-crypt&per_page=1&price_change_percentage=24h%2C7d",
-          "fetchedAt": "2026-12-08T21:18:36.664Z"
+          "fetchedAt": "2026-12-09T16:52:13.011Z"
         },
         {
           "endpoint": "/onchain/networks/solana/tokens/CARDSccUMFKoPRZxt5vt3ksUbxEFEcnZ3H2pd3dKxYjp/info",
-          "fetchedAt": "2026-12-08T21:18:39.209Z"
+          "fetchedAt": "2026-12-09T16:52:15.513Z"
         }
       ],
       "disclaimer": "Research only, not financial advice."
     },
     "stamp": {
-      "cluster": "devnet",
+      "cluster": "mainnet-beta",
       "programId": "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr",
-      "signature": "3GCrUrbqhahoh8YdbyFXqJPshu2u9Y5pKBMGt2SNkvrRUBY2HQiTMpvyHRRQhTLyXeFyRYrLqoATbj1RgQjNQdok",
-      "memoText": "wissen:v1|w-2026-12-08-token-cards|ebf4002505be6595373151e76a376e700316a6f2277feeb1760829773d4597f4",
-      "signer": "3qgHuSzEu4S1btarM82uvfvm1X6VeTtwJ5EHxT4Qr1Sn",
-      "slot": 530955476,
-      "stampedAt": "2026-12-08T21:19:03.000Z",
-      "explorerUrl": "https://explorer.solana.com/tx/3GCrUrbqhahoh8YdbyFXqJPshu2u9Y5pKBMGt2SNkvrRUBY2HQiTMpvyHRRQhTLyXeFyRYrLqoATbj1RgQjNQdok?cluster=devnet"
+      "signature": "2dCH3MfeHrzJwwLQb5rLbyWCHC5S9NVcor8WqoVHtCRs43zPi9pSvD8DW87fM7CChzzEqmFVmnqeBCoJdgjC6YF",
+      "memoText": "wissen:v1|w-2026-12-09-token-cards|693efd34e2d03a2c3bf3f98b8e65923f038d1b8006bf279a9236085edba1d75e",
+      "signer": "3upKFn17bu2sfaXvkApQoHTMPoCRpDF5JFeRFuCBoj2o",
+      "slot": 479470573,
+      "stampedAt": "2026-12-09T16:52:20.000Z",
+      "explorerUrl": "https://explorer.solana.com/tx/2dCH3MfeHrzJwwLQb5rLbyWCHC5S9NVcor8WqoVHtCRs43zPi9pSvD8DW87fM7CChzzEqmFVmnqeBCoJdgjC6YF"
     },
     "score": {
       "status": "Open",
-      "scoredAt": "2026-12-08T21:19:12.585Z",
-      "currentPriceUsd": 0.128619,
-      "returnPct": -0.0007774840615775152,
-      "observedHighUsd": 0.128619,
-      "observedLowUsd": 0.128619,
-      "reason": "Open (-0.00% vs entry $0.12862; target $0.15177, invalidation $0.11319).",
+      "scoredAt": "2026-12-09T16:52:22.086Z",
+      "currentPriceUsd": 0.136133,
+      "returnPct": 0.002203775802543892,
+      "observedHighUsd": 0.136133,
+      "observedLowUsd": 0.136133,
+      "reason": "Open (+0.00% vs entry $0.13613; target $0.16063, invalidation $0.11979).",
       "sources": [
         {
           "endpoint": "/coins/markets?vs_currency=usd&ids=collector-crypt&per_page=1&price_change_percentage=24h%2C7d",
-          "fetchedAt": "2026-12-08T21:19:14.226Z"
+          "fetchedAt": "2026-12-09T16:52:22.766Z"
         },
         {
           "endpoint": "/coins/collector-crypt/market_chart?vs_currency=usd&days=2&interval=daily",
-          "fetchedAt": "2026-12-08T21:19:14.789Z"
+          "fetchedAt": "2026-12-09T16:52:23.150Z"
         }
       ]
     },
     "scoreHistory": [
       {
         "status": "Open",
-        "scoredAt": "2026-12-08T21:19:12.585Z",
-        "currentPriceUsd": 0.128619,
-        "returnPct": -0.0007774840615775152,
-        "observedHighUsd": 0.128619,
-        "observedLowUsd": 0.128619,
-        "reason": "Open (-0.00% vs entry $0.12862; target $0.15177, invalidation $0.11319).",
+        "scoredAt": "2026-12-09T16:52:22.086Z",
+        "currentPriceUsd": 0.136133,
+        "returnPct": 0.002203775802543892,
+        "observedHighUsd": 0.136133,
+        "observedLowUsd": 0.136133,
+        "reason": "Open (+0.00% vs entry $0.13613; target $0.16063, invalidation $0.11979).",
         "sources": [
           {
             "endpoint": "/coins/markets?vs_currency=usd&ids=collector-crypt&per_page=1&price_change_percentage=24h%2C7d",
-            "fetchedAt": "2026-12-08T21:19:14.226Z"
+            "fetchedAt": "2026-12-09T16:52:22.766Z"
           },
           {
             "endpoint": "/coins/collector-crypt/market_chart?vs_currency=usd&days=2&interval=daily",
-            "fetchedAt": "2026-12-08T21:19:14.789Z"
+            "fetchedAt": "2026-12-09T16:52:23.150Z"
           }
         ]
       }

@@ -97,7 +97,7 @@ export function ShareStudioClient({
             <span className="pill pill-navy">Human-Approved Export</span>
             <h2 style={{ margin: "8px 0 4px", fontSize: "1.45rem" }}>One-Click X Thread</h2>
             <p className="muted" style={{ margin: 0, fontSize: "0.88rem" }}>
-              Built strictly from verified computed figures. Copy and publish manually—Wissen never auto-posts.
+              Built strictly from verified computed figures. Copy and publish manually. Wissen never auto-posts.
             </p>
           </div>
 
