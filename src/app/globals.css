@@ -796,6 +796,57 @@ a:hover {
   overflow-wrap: anywhere;
 }
 
+/* Hero Feature Carousel (left-to-right smooth auto-scroll, pauses on hover/focus) */
+.carousel-shell {
+  margin-top: 26px;
+  display: grid;
+  gap: 12px;
+}
+.carousel-viewport {
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 2px 10px;
+}
+.carousel-viewport::-webkit-scrollbar {
+  display: none;
+}
+.carousel-track {
+  display: flex;
+  gap: 16px;
+  width: max-content;
+}
+.carousel-card {
+  scroll-snap-align: start;
+  width: min(310px, 82vw);
+  flex: 0 0 auto;
+  display: grid;
+  gap: 10px;
+  align-content: space-between;
+  background: var(--surface);
+  color: var(--navy);
+  border: var(--bw) solid var(--navy);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 18px;
+  text-decoration: none;
+  transition: transform 130ms ease, box-shadow 130ms ease, border-color 130ms ease;
+}
+.carousel-card:hover {
+  text-decoration: none;
+  transform: translate(-2px, -3px);
+  box-shadow: var(--shadow-lg);
+  border-color: var(--blue);
+}
+.carousel-card.featured {
+  background: var(--navy);
+  color: var(--paper);
+}
+.carousel-card.featured p {
+  color: #c5d3f0;
+}
+
 .footer {
   border-top: var(--bw) solid var(--line);
   margin-top: 56px;

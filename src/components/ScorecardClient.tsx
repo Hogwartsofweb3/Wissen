@@ -143,6 +143,23 @@ export function ScorecardClient({
   const [followedIds, setFollowedIds] = useState<string[]>([]);
   const [onChainSynced, setOnChainSynced] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [liveScores, setLiveScores] = useState<Record<string, NonNullable<ForecastRecord["score"]>>>({});
+  const [checkingLive, setCheckingLive] = useState(false);
+  const [liveCheckedAt, setLiveCheckedAt] = useState<string | null>(null);
+
+  async function refreshLiveReality() {
+    setCheckingLive(true);
+    try {
+      const res = await fetch("/api/scorecard/live");
+      const json = await res.json();
+      if (res.ok && json.liveScores) {
+        setLiveScores(json.liveScores);
+        setLiveCheckedAt(json.checkedAt);
+      }
+    } finally {
+      setCheckingLive(false);
+    }
+  }
 
   // Persist local follows per wallet address + sync any on-chain `wissen:follow:v1` memos
   useEffect(() => {
@@ -382,18 +399,31 @@ export function ScorecardClient({
           ))}
         </div>
 
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <button
+            type="button"
+            className="btn btn-sm btn-primary"
+            onClick={refreshLiveReality}
+            disabled={checkingLive}
+          >
+            {checkingLive ? "Checking live prices…" : "Refresh Live Reality"}
+          </button>
+          {liveCheckedAt && (
+            <span className="muted tabular" style={{ fontSize: "0.75rem" }}>
+              Checked {new Date(liveCheckedAt).toLocaleTimeString()}
+            </span>
+          )}
           {(
             [
               ["all", "All types"],
-              ["token", "Token theses"],
+              ["token", "Token calls"],
               ["sector", "Sector calls"],
             ] as const
           ).map(([k, label]) => (
             <button
               key={k}
               type="button"
-              className={`btn btn-sm${filterKind === k ? " btn-primary" : ""}`}
+              className={`btn btn-sm${filterKind === k ? " btn-navy" : ""}`}
               onClick={() => setFilterKind(k)}
             >
               {label}
@@ -417,7 +447,8 @@ export function ScorecardClient({
       ) : (
         <div style={{ display: "grid", gap: 20 }}>
           {visible.map((rec) => {
-            const st = rec.score?.status ?? "Open";
+            const activeScore = liveScores[rec.id] ?? rec.score;
+            const st = activeScore?.status ?? "Open";
             const p = rec.payload;
             const isFollowed = followedSet.has(rec.id);
 
@@ -478,41 +509,31 @@ export function ScorecardClient({
                       </span>
                     </h2>
 
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
-                        gap: 12,
-                        margin: "16px 0",
-                      }}
-                    >
-                      <div className="code-box">
-                        <div className="stat-label">Entry Price</div>
-                        <div className="tabular" style={{ fontSize: "1.15rem", fontWeight: 800, marginTop: 4 }}>
-                          {fmtUsd(p.entryPriceUsd)}
+                    {/* Dedicated Expectation vs Reality side-by-side box */}
+                    <div className="grid-2" style={{ margin: "14px 0" }}>
+                      <div className="code-box" style={{ fontFamily: "inherit", display: "grid", gap: 6 }}>
+                        <div className="stat-label">Expectation (Locked on Solana)</div>
+                        <div className="tabular" style={{ fontSize: "1.02rem", fontWeight: 800, color: "var(--navy)" }}>
+                          Reach {fmtUsd(p.targetPriceUsd)} within {p.horizonDays} days
+                        </div>
+                        <div className="muted tabular" style={{ fontSize: "0.82rem" }}>
+                          Start: {fmtUsd(p.entryPriceUsd)} · Wrong if below {fmtUsd(p.invalidationPriceUsd)}
                         </div>
                       </div>
-                      <div className="code-box">
-                        <div className="stat-label">Target</div>
-                        <div className="tabular" style={{ fontSize: "1.15rem", fontWeight: 800, marginTop: 4, color: "var(--blue)" }}>
-                          {fmtUsd(p.targetPriceUsd)}
+
+                      <div className="code-box" style={{ fontFamily: "inherit", display: "grid", gap: 6, background: "var(--blue-tint)", borderColor: "var(--blue)" }}>
+                        <div className="stat-label" style={{ color: "var(--blue)" }}>
+                          Reality (Live CoinGecko Price)
                         </div>
-                      </div>
-                      <div className="code-box">
-                        <div className="stat-label">Invalidation</div>
-                        <div className="tabular" style={{ fontSize: "1.15rem", fontWeight: 800, marginTop: 4 }}>
-                          {fmtUsd(p.invalidationPriceUsd)}
-                        </div>
-                      </div>
-                      <div className="code-box">
-                        <div className="stat-label">Latest Scored</div>
-                        <div className="tabular" style={{ fontSize: "1.15rem", fontWeight: 800, marginTop: 4 }}>
-                          {rec.score?.currentPriceUsd ? fmtUsd(rec.score.currentPriceUsd) : "Pending"}
-                          {rec.score?.returnPct !== undefined && (
-                            <span style={{ fontSize: "0.82rem", marginLeft: 6, color: "var(--blue)" }}>
-                              ({fmtPct(rec.score.returnPct)})
-                            </span>
+                        <div className="tabular" style={{ fontSize: "1.02rem", fontWeight: 800, color: "var(--navy)" }}>
+                          {activeScore?.currentPriceUsd ? fmtUsd(activeScore.currentPriceUsd) : "Pending"}{" "}
+                          {activeScore?.returnPct !== undefined && (
+                            <span style={{ color: "var(--blue)" }}>({fmtPct(activeScore.returnPct)})</span>
                           )}
+                        </div>
+                        <div className="muted" style={{ fontSize: "0.82rem" }}>
+                          Verdict: <strong style={{ color: "var(--navy)" }}>{st}</strong>
+                          {activeScore ? ` · Updated ${new Date(activeScore.scoredAt).toISOString().slice(0, 10)}` : ""}
                         </div>
                       </div>
                     </div>
@@ -521,7 +542,7 @@ export function ScorecardClient({
                       entry={p.entryPriceUsd}
                       target={p.targetPriceUsd}
                       invalidation={p.invalidationPriceUsd}
-                      current={rec.score?.currentPriceUsd}
+                      current={activeScore?.currentPriceUsd}
                       direction={p.direction}
                     />
 
@@ -560,30 +581,27 @@ export function ScorecardClient({
                       </span>
                     </h2>
 
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
-                        gap: 12,
-                        margin: "16px 0",
-                      }}
-                    >
-                      <div className="code-box">
-                        <div className="stat-label">Baseline Share</div>
-                        <div className="tabular" style={{ fontSize: "1.15rem", fontWeight: 800, marginTop: 4 }}>
-                          {p.baselineSharePct.toFixed(2)}%
+                    {/* Dedicated Expectation vs Reality side-by-side box for Sector Calls */}
+                    <div className="grid-2" style={{ margin: "14px 0" }}>
+                      <div className="code-box" style={{ fontFamily: "inherit", display: "grid", gap: 6 }}>
+                        <div className="stat-label">Expectation (Locked on Solana)</div>
+                        <div className="tabular" style={{ fontSize: "1.02rem", fontWeight: 800, color: "var(--navy)" }}>
+                          {p.sector} gains {fmtPp(p.targetDeltaPp)} market share in {p.horizonDays} days
+                        </div>
+                        <div className="muted tabular" style={{ fontSize: "0.82rem" }}>
+                          Starting share: {p.baselineSharePct.toFixed(2)}%
                         </div>
                       </div>
-                      <div className="code-box">
-                        <div className="stat-label">Target Delta</div>
-                        <div className="tabular" style={{ fontSize: "1.15rem", fontWeight: 800, marginTop: 4, color: "var(--blue)" }}>
-                          {fmtPp(p.targetDeltaPp)}
+
+                      <div className="code-box" style={{ fontFamily: "inherit", display: "grid", gap: 6, background: "var(--blue-tint)", borderColor: "var(--blue)" }}>
+                        <div className="stat-label" style={{ color: "var(--blue)" }}>
+                          Reality (Live Grading)
                         </div>
-                      </div>
-                      <div className="code-box">
-                        <div className="stat-label">Latest Delta</div>
-                        <div className="tabular" style={{ fontSize: "1.15rem", fontWeight: 800, marginTop: 4 }}>
-                          {rec.score?.actualDeltaPp !== undefined ? fmtPp(rec.score.actualDeltaPp) : "Pending"}
+                        <div className="tabular" style={{ fontSize: "1.02rem", fontWeight: 800, color: "var(--navy)" }}>
+                          {activeScore?.actualDeltaPp !== undefined ? fmtPp(activeScore.actualDeltaPp) : "Tracking live (7d window)"}
+                        </div>
+                        <div className="muted" style={{ fontSize: "0.82rem" }}>
+                          Verdict: <strong style={{ color: "var(--navy)" }}>{st}</strong> · Grades automatically on {p.expiresAt.slice(0, 10)}
                         </div>
                       </div>
                     </div>

@@ -17,9 +17,9 @@ export type RotationResult = {
   sources: SourceSummary[];
 };
 
-export async function buildRotation(opts: { log?: (m: string) => void } = {}): Promise<RotationResult> {
+export async function buildRotation(opts: { maxPages?: number; concurrency?: number; log?: (m: string) => void } = {}): Promise<RotationResult> {
   const say = opts.log ?? (() => undefined);
-  const universe = await buildUniverse({ log: say });
+  const universe = await buildUniverse({ maxPages: opts.maxPages, log: say });
   const sources = new SourceLog();
 
   const target = Date.now() - 7 * 86_400_000;
@@ -28,7 +28,7 @@ export async function buildRotation(opts: { log?: (m: string) => void } = {}): P
   const baseline: number[] = [];
   const tokens: RotationToken[] = [];
 
-  await mapPool(universe.tokens, 4, async (u) => {
+  await mapPool(universe.tokens, opts.concurrency ?? 6, async (u) => {
     const r = await marketChart(u.id, 8);
     sources.add(r.source);
     const mc = r.data.market_caps;

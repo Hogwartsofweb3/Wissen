@@ -10,15 +10,18 @@ export const maxDuration = 60;
 export async function GET(req: NextRequest) {
   try {
     const refresh = req.nextUrl.searchParams.get("refresh") === "1";
+    const isVercel = process.env.VERCEL === "1";
+    const maxPages = isVercel ? 2 : undefined;
+
     let rotation = refresh ? null : await readShortReport<RotationResult>("rotation-latest", 6 * 3600);
     let comparison = refresh ? null : await readShortReport<ProtocolComparisonResult>("comparison-latest", 6 * 3600);
 
     if (!rotation) {
-      rotation = await buildRotation();
+      rotation = await buildRotation({ maxPages, concurrency: isVercel ? 8 : 6 });
       await writeShortReport("rotation-latest", rotation);
     }
     if (!comparison) {
-      const uni = await buildUniverse({ maxPages: process.env.VERCEL === "1" ? 4 : undefined });
+      const uni = await buildUniverse({ maxPages });
       comparison = await buildProtocolComparison({ rotation, universeTokens: uni.tokens, limit: 3 });
       await writeShortReport("comparison-latest", comparison);
     }

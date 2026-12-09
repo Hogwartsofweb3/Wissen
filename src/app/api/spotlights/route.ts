@@ -10,15 +10,18 @@ export const maxDuration = 60;
 export async function GET(req: NextRequest) {
   try {
     const refresh = req.nextUrl.searchParams.get("refresh") === "1";
+    const isVercel = process.env.VERCEL === "1";
+    const maxPages = isVercel ? 2 : undefined;
+
     let spotlights = refresh ? null : await readShortReport<SpotlightsResult>("spotlights-latest", 6 * 3600);
 
     if (!spotlights) {
       let rotation = await readShortReport<RotationResult>("rotation-latest", 6 * 3600);
       if (!rotation) {
-        rotation = await buildRotation();
+        rotation = await buildRotation({ maxPages, concurrency: isVercel ? 8 : 6 });
         await writeShortReport("rotation-latest", rotation);
       }
-      const uni = await buildUniverse({ maxPages: process.env.VERCEL === "1" ? 4 : undefined });
+      const uni = await buildUniverse({ maxPages });
       spotlights = await buildDailySpotlights({ rotation, universeTokens: uni.tokens });
       await writeShortReport("spotlights-latest", spotlights);
     }

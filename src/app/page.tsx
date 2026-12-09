@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CoinGeckoLogo, SolanaLogo } from "@/components/BrandLogos";
+import { HeroCarousel } from "@/components/HeroCarousel";
 import { listForecasts, summarizeScorecard } from "@/lib/forecasts/store";
 import { readShortReport } from "@/lib/reports/cache";
 import type { RotationResult } from "@/lib/rotation/build";
@@ -43,6 +44,16 @@ export default async function Home() {
             <span>Verify &amp; Share</span>
           </Link>
         </div>
+
+        {/* Clickable left-to-right Feature Carousel */}
+        <HeroCarousel
+          leaderLabel={
+            leaderRow
+              ? `${leaderRow.sector} ${leaderRow.deltaPp >= 0 ? "+" : ""}${leaderRow.deltaPp.toFixed(2)}pp`
+              : "6 Solana Sectors"
+          }
+          totalCalls={summary.total}
+        />
       </section>
 
       {/* Orphan-free 2x2 (mobile) / 4x1 (desktop) Bento */}
@@ -230,6 +241,40 @@ export default async function Home() {
               <Link href="/gainers" className="btn btn-sm">
                 Top Movers →
               </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Why Trust Wissen: clear comparison banner */}
+      <section style={{ marginTop: 36 }}>
+        <div className="card card-tint" style={{ display: "grid", gap: 16 }}>
+          <div>
+            <span className="pill pill-navy">Why Readers Come Back</span>
+            <h2 style={{ margin: "8px 0 4px", fontSize: "clamp(1.35rem, 3.6vw, 1.75rem)", letterSpacing: "-0.03em" }}>
+              Crypto research without hidden misses
+            </h2>
+          </div>
+
+          <div className="grid-2" style={{ margin: 0 }}>
+            <div className="code-box" style={{ fontFamily: "inherit", background: "#ffffff", display: "grid", gap: 6 }}>
+              <div className="stat-label">Typical Crypto Threads</div>
+              <ul style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 5, fontSize: "0.88rem", color: "var(--muted)" }}>
+                <li>Deleted tweets when calls go wrong</li>
+                <li>Illiquid micro-caps mixed into top gainers</li>
+                <li>Made-up numbers with no source link</li>
+              </ul>
+            </div>
+
+            <div className="code-box" style={{ fontFamily: "inherit", background: "var(--navy)", color: "var(--paper)", display: "grid", gap: 6 }}>
+              <div className="stat-label" style={{ color: "#9eb8ee" }}>
+                Wissen on Solana Mainnet
+              </div>
+              <ul style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 5, fontSize: "0.88rem" }}>
+                <li>Every forecast hashed &amp; locked via Solana Memo</li>
+                <li>Strict $250k+ Solana DEX liquidity &amp; pool-age filter</li>
+                <li>Every number verified against live CoinGecko API data</li>
+              </ul>
             </div>
           </div>
         </div>
