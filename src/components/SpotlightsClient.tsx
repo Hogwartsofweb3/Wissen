@@ -17,14 +17,30 @@ function SpotlightCard({ sp }: { sp: SpotlightItem }) {
   const shareText = `Wissen Daily Altcoin Spotlight (${sp.date}): $${sp.symbol.toUpperCase()} (${sp.name}) | Price ${fmtPrice(sp.priceUsd)} (${up ? "+" : ""}${sp.change7dPct.toFixed(1)}% 7d) | MCap ${fmtUsd(sp.marketCapUsd)} | Solana Liquidity ${fmtUsd(sp.solanaLiquidityUsd)}. Full research card attached. Data by CoinGecko API @coingecko_api @superteam`;
 
   return (
-    <article ref={cardRef} className="card card-lift" style={{ display: "grid", gap: 16 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          <span className="pill pill-navy">Pick #{sp.slot}</span>
-          <span className="pill pill-blue">{sp.sector}</span>
-          <span className="pill tabular">{sp.date}</span>
+    <article
+      ref={cardRef}
+      className="card card-lift"
+      style={{ display: "flex", flexDirection: "column", gap: 16, alignSelf: "start" }}
+    >
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          rowGap: 8,
+          columnGap: 8,
+        }}
+      >
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", minWidth: 0 }}>
+          <span className="pill pill-navy" style={{ whiteSpace: "nowrap" }}>Pick #{sp.slot}</span>
+          <span className="pill pill-blue" style={{ whiteSpace: "nowrap" }}>{sp.sector}</span>
+          <span className="pill tabular" style={{ whiteSpace: "nowrap" }}>{sp.date}</span>
         </div>
-        <span className={`status-badge ${up ? "status-hit" : "status-miss"} tabular`} style={{ fontSize: "0.75rem" }}>
+        <span
+          className={`status-badge ${up ? "status-hit" : "status-miss"} tabular`}
+          style={{ fontSize: "0.75rem", flexShrink: 0, whiteSpace: "nowrap" }}
+        >
           <span>{up ? "▲" : "▼"}</span>
           <span>
             {up ? "+" : ""}
@@ -33,11 +49,11 @@ function SpotlightCard({ sp }: { sp: SpotlightItem }) {
         </span>
       </div>
 
-      <div>
-        <h2 style={{ margin: "0 0 4px", fontSize: "1.45rem", letterSpacing: "-0.02em" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <h2 style={{ margin: 0, fontSize: "1.4rem", lineHeight: 1.2, letterSpacing: "-0.02em", overflowWrap: "anywhere" }}>
           {sp.name} ({sp.symbol.toUpperCase()})
         </h2>
-        <div className="mono muted" style={{ fontSize: "0.75rem", wordBreak: "break-all" }}>
+        <div className="mono muted" style={{ fontSize: "0.75rem", wordBreak: "break-all", lineHeight: 1.4 }}>
           Solana Address: {sp.address}
         </div>
       </div>
@@ -76,14 +92,15 @@ function SpotlightCard({ sp }: { sp: SpotlightItem }) {
         <div
           className="card-tint"
           style={{
-            padding: "14px 16px",
+            padding: "16px",
             borderRadius: 12,
             border: "1px solid rgba(11, 31, 75, 0.14)",
-            display: "grid",
-            gap: 10,
+            display: "flex",
+            flexDirection: "column",
+            gap: 12,
           }}
         >
-          <div className="stat-label" style={{ color: "var(--blue)" }}>
+          <div className="stat-label" style={{ color: "var(--blue)", lineHeight: 1.3 }}>
             {sp.catalysts.hasAnnouncement ? "Why It Is Moving (CoinGecko Catalysts)" : "Why It Is On Today's Board"}
           </div>
           <div style={{ fontWeight: 700, fontSize: "0.9rem", lineHeight: 1.45 }}>{sp.catalysts.headline}</div>
@@ -92,16 +109,17 @@ function SpotlightCard({ sp }: { sp: SpotlightItem }) {
               margin: 0,
               paddingLeft: 0,
               listStyle: "none",
-              display: "grid",
-              gap: 6,
+              display: "flex",
+              flexDirection: "column",
+              gap: 8,
               fontSize: "0.87rem",
               lineHeight: 1.5,
             }}
           >
             {sp.catalysts.bullets.map((b) => (
               <li key={b} style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-                <span style={{ color: "var(--blue)", fontWeight: 800 }}>-&gt;</span>
-                <span>{b}</span>
+                <span style={{ color: "var(--blue)", fontWeight: 800, flexShrink: 0 }}>-&gt;</span>
+                <span style={{ overflowWrap: "anywhere" }}>{b}</span>
               </li>
             ))}
           </ul>
@@ -121,20 +139,38 @@ function SpotlightCard({ sp }: { sp: SpotlightItem }) {
               ))}
             </div>
           )}
-          <p className="muted" style={{ margin: 0, fontSize: "0.84rem", lineHeight: 1.5 }}>
+          <div
+            className="muted"
+            style={{
+              display: "block",
+              fontSize: "0.84rem",
+              lineHeight: 1.55,
+              overflowWrap: "anywhere",
+              paddingTop: 2,
+            }}
+          >
             {sp.catalysts.whatItIs}
-          </p>
-          <p style={{ margin: 0, fontSize: "0.83rem", lineHeight: 1.5, color: "var(--navy)" }}>
-            <strong>{sp.catalysts.riskSummary}</strong>
-          </p>
+          </div>
+          <div
+            style={{
+              display: "block",
+              fontSize: "0.83rem",
+              lineHeight: 1.55,
+              color: "var(--navy)",
+              fontWeight: 700,
+              overflowWrap: "anywhere",
+              paddingTop: 4,
+              borderTop: "1px solid rgba(11, 31, 75, 0.1)",
+            }}
+          >
+            {sp.catalysts.riskSummary}
+          </div>
         </div>
       )}
 
-      <div>
-        <div className="stat-label" style={{ marginBottom: 6 }}>
-          Safety Checks Passed
-        </div>
-        <ul style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 4, fontSize: "0.86rem" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        <div className="stat-label">Safety Checks Passed</div>
+        <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 4, fontSize: "0.86rem", lineHeight: 1.45 }}>
           {sp.checksPassed.map((c) => (
             <li key={c}>{c}</li>
           ))}
@@ -148,7 +184,7 @@ function SpotlightCard({ sp }: { sp: SpotlightItem }) {
         backgroundColor="#ffffff"
       />
 
-      <p className="muted" style={{ margin: 0, fontSize: "0.78rem" }}>
+      <p className="muted" style={{ margin: 0, fontSize: "0.78rem", lineHeight: 1.45 }}>
         {sp.disclaimer} Sector {sp.sector} 7-day share change:{" "}
         <strong>
           {sp.sectorDeltaPp >= 0 ? "+" : ""}

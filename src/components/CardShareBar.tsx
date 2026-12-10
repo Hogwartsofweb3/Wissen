@@ -42,17 +42,26 @@ export function CardShareBar({
   async function renderPngBlob(): Promise<Blob | null> {
     const el = targetRef.current;
     if (!el) return null;
-    return toBlob(el, {
-      pixelRatio: 2,
-      backgroundColor,
-      cacheBust: true,
-      filter: (node) => {
-        if (node instanceof HTMLElement && node.dataset?.shareIgnore === "true") {
-          return false;
-        }
-        return true;
-      },
-    });
+
+    // Temporarily hide share-ignored controls before measuring so the exported
+    // PNG has exact natural height with zero ghost space or row collisions.
+    const ignored = Array.from(el.querySelectorAll<HTMLElement>('[data-share-ignore="true"]'));
+    const prevDisplays = ignored.map((node) => node.style.display);
+    for (const node of ignored) node.style.display = "none";
+
+    try {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      return await toBlob(el, {
+        pixelRatio: 2,
+        backgroundColor,
+        cacheBust: true,
+        style: { transform: "none" },
+      });
+    } finally {
+      ignored.forEach((node, i) => {
+        node.style.display = prevDisplays[i];
+      });
+    }
   }
 
   function saveBlob(blob: Blob) {

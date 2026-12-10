@@ -35,7 +35,7 @@ export function RotationChart({
   const shareText = `Wissen Solana 7-Day Market Share Data: ${leader ?? "Leading sector"} leads this week (${leaderRow ? fmtPp(leaderRow.deltaPp) : ""}) across ${tokenCount} liquid Solana coins (${fmtUsd(trackedMcapNowUsd)} tracked). Full chart card attached. Data by CoinGecko API @coingecko_api @superteam`;
 
   return (
-    <section ref={chartRef} className="card" style={{ display: "grid", gap: 20 }}>
+    <section ref={chartRef} className="card" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       {/* Header + Concentration Check toggle */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 14 }}>
         <div>
@@ -68,7 +68,7 @@ export function RotationChart({
       </div>
 
       {/* Diverging bar chart: stacks cleanly on mobile so bars stay 100% wide */}
-      <div style={{ display: "grid", gap: 10 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {sectors.map((s) => {
           const val = mode === "overall" ? s.deltaPp : s.deltaExLargestPp;
           const pctWidth = val === null ? 0 : Math.min(100, (Math.abs(val) / maxAbs) * 100);

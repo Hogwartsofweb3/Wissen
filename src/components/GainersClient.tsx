@@ -44,7 +44,7 @@ function LeaderboardTable({
     : `Wissen ${title}. Filtered Solana leaderboard card attached. Data by CoinGecko API.`;
 
   return (
-    <section ref={tableRef} className="card" style={{ display: "grid", gap: 14 }}>
+    <section ref={tableRef} className="card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 10 }}>
         <div>
           <h2 style={{ margin: "0 0 4px", fontSize: "1.35rem", letterSpacing: "-0.02em" }}>{title}</h2>

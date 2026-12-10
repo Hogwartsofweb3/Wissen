@@ -154,7 +154,7 @@ function ForecastCard({
       : `Wissen Scorecard (Locked on Solana Mainnet): ${p.sector} sector call (${fmtPp(p.targetDeltaPp)} in ${p.horizonDays}d) | Status: ${st}. Full Expectation vs Reality card attached. Data by CoinGecko API @coingecko_api @superteam`;
 
   return (
-    <article ref={cardRef} className="card card-lift" style={{ display: "grid", gap: 14 }}>
+    <article ref={cardRef} className="card card-lift" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       {/* Calm Header row */}
       <div
         style={{
@@ -198,8 +198,8 @@ function ForecastCard({
 
       {/* Title & Expectation vs Reality */}
       {p.kind === "token" ? (
-        <div style={{ display: "grid", gap: 14 }}>
-          <h2 style={{ margin: 0, fontSize: "1.4rem", letterSpacing: "-0.02em" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <h2 style={{ margin: 0, fontSize: "1.4rem", lineHeight: 1.25, letterSpacing: "-0.02em" }}>
             <Link href={`/scorecard/${encodeURIComponent(rec.id)}`} style={{ color: "var(--navy)" }}>
               {p.tokenName} ({p.symbol.toUpperCase()})
             </Link>{" "}
@@ -209,12 +209,12 @@ function ForecastCard({
           </h2>
 
           <div className="grid-2" style={{ margin: 0 }}>
-            <div className="code-box" style={{ fontFamily: "inherit", display: "grid", gap: 6 }}>
+            <div className="code-box" style={{ fontFamily: "inherit", display: "flex", flexDirection: "column", gap: 6 }}>
               <div className="stat-label">Expectation (Locked on Solana)</div>
-              <div className="tabular" style={{ fontSize: "1.02rem", fontWeight: 800, color: "var(--navy)" }}>
+              <div className="tabular" style={{ fontSize: "1.02rem", fontWeight: 800, color: "var(--navy)", lineHeight: 1.35 }}>
                 Reach {fmtUsd(p.targetPriceUsd)} within {p.horizonDays} days
               </div>
-              <div className="muted tabular" style={{ fontSize: "0.82rem" }}>
+              <div className="muted tabular" style={{ fontSize: "0.82rem", lineHeight: 1.4 }}>
                 Start: {fmtUsd(p.entryPriceUsd)} · Wrong if below {fmtUsd(p.invalidationPriceUsd)}
               </div>
             </div>
@@ -223,7 +223,8 @@ function ForecastCard({
               className="code-box"
               style={{
                 fontFamily: "inherit",
-                display: "grid",
+                display: "flex",
+                flexDirection: "column",
                 gap: 6,
                 background: "var(--blue-tint)",
                 borderColor: "var(--blue)",
@@ -232,13 +233,13 @@ function ForecastCard({
               <div className="stat-label" style={{ color: "var(--blue)" }}>
                 Reality (Live CoinGecko Price)
               </div>
-              <div className="tabular" style={{ fontSize: "1.02rem", fontWeight: 800, color: "var(--navy)" }}>
+              <div className="tabular" style={{ fontSize: "1.02rem", fontWeight: 800, color: "var(--navy)", lineHeight: 1.35 }}>
                 {activeScore?.currentPriceUsd ? fmtUsd(activeScore.currentPriceUsd) : "Pending"}{" "}
                 {activeScore?.returnPct !== undefined && (
                   <span style={{ color: "var(--blue)" }}>({fmtPct(activeScore.returnPct)})</span>
                 )}
               </div>
-              <div className="muted" style={{ fontSize: "0.82rem" }}>
+              <div className="muted" style={{ fontSize: "0.82rem", lineHeight: 1.4 }}>
                 Verdict: <strong style={{ color: "var(--navy)" }}>{st}</strong>
                 {activeScore ? ` · Checked ${new Date(activeScore.scoredAt).toISOString().slice(0, 10)}` : ""}
               </div>
@@ -254,8 +255,8 @@ function ForecastCard({
           />
         </div>
       ) : (
-        <div style={{ display: "grid", gap: 14 }}>
-          <h2 style={{ margin: 0, fontSize: "1.4rem", letterSpacing: "-0.02em" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <h2 style={{ margin: 0, fontSize: "1.4rem", lineHeight: 1.25, letterSpacing: "-0.02em" }}>
             <Link href={`/scorecard/${encodeURIComponent(rec.id)}`} style={{ color: "var(--navy)" }}>
               {p.sector} sector {p.expectedDirection === "gain" ? "market-share gain" : "market-share drop"}
             </Link>{" "}
@@ -265,12 +266,12 @@ function ForecastCard({
           </h2>
 
           <div className="grid-2" style={{ margin: 0 }}>
-            <div className="code-box" style={{ fontFamily: "inherit", display: "grid", gap: 6 }}>
+            <div className="code-box" style={{ fontFamily: "inherit", display: "flex", flexDirection: "column", gap: 6 }}>
               <div className="stat-label">Expectation (Locked on Solana)</div>
-              <div className="tabular" style={{ fontSize: "1.02rem", fontWeight: 800, color: "var(--navy)" }}>
+              <div className="tabular" style={{ fontSize: "1.02rem", fontWeight: 800, color: "var(--navy)", lineHeight: 1.35 }}>
                 {p.sector} gains {fmtPp(p.targetDeltaPp)} market share in {p.horizonDays} days
               </div>
-              <div className="muted tabular" style={{ fontSize: "0.82rem" }}>
+              <div className="muted tabular" style={{ fontSize: "0.82rem", lineHeight: 1.4 }}>
                 Starting share: {p.baselineSharePct.toFixed(2)}%
               </div>
             </div>
@@ -279,7 +280,8 @@ function ForecastCard({
               className="code-box"
               style={{
                 fontFamily: "inherit",
-                display: "grid",
+                display: "flex",
+                flexDirection: "column",
                 gap: 6,
                 background: "var(--blue-tint)",
                 borderColor: "var(--blue)",
@@ -288,10 +290,10 @@ function ForecastCard({
               <div className="stat-label" style={{ color: "var(--blue)" }}>
                 Reality (Live Grading)
               </div>
-              <div className="tabular" style={{ fontSize: "1.02rem", fontWeight: 800, color: "var(--navy)" }}>
+              <div className="tabular" style={{ fontSize: "1.02rem", fontWeight: 800, color: "var(--navy)", lineHeight: 1.35 }}>
                 {activeScore?.actualDeltaPp !== undefined ? fmtPp(activeScore.actualDeltaPp) : "Tracking live (7d window)"}
               </div>
-              <div className="muted" style={{ fontSize: "0.82rem" }}>
+              <div className="muted" style={{ fontSize: "0.82rem", lineHeight: 1.4 }}>
                 Verdict: <strong style={{ color: "var(--navy)" }}>{st}</strong> · Grades on {p.expiresAt.slice(0, 10)}
               </div>
             </div>

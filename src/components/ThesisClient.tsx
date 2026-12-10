@@ -209,7 +209,7 @@ export function ThesisClient({
                   }}
                 >
                   {/* SLIDE 01 / 06: COVER */}
-                  <div style={{ flex: "0 0 100%", minWidth: "100%", padding: "32px 26px", minHeight: 380, display: "grid", alignContent: "center", gap: 16 }}>
+                  <div style={{ flex: "0 0 100%", minWidth: "100%", padding: "32px 26px", minHeight: 380, display: "flex", flexDirection: "column", justifyContent: "center", gap: 16 }}>
                     <div className="stat-label" style={{ color: "#60a5fa", letterSpacing: "0.1em" }}>
                       {isMainPick ? "THIS WEEK'S FEATURED PICK" : "WEEKLY WATCHLIST NOTE"}
                     </div>
@@ -244,7 +244,7 @@ export function ThesisClient({
                   </div>
 
                   {/* SLIDE 02 / 06: SNAPSHOT & TRAILING MULTIPLES */}
-                  <div style={{ flex: "0 0 100%", minWidth: "100%", padding: "28px 26px", minHeight: 380, display: "grid", alignContent: "center", gap: 16 }}>
+                  <div style={{ flex: "0 0 100%", minWidth: "100%", padding: "28px 26px", minHeight: 380, display: "flex", flexDirection: "column", justifyContent: "center", gap: 16 }}>
                     <div>
                       <div className="stat-label" style={{ color: "#60a5fa" }}>SNAPSHOT &amp; MULTIPLES</div>
                       <h3 style={{ margin: "4px 0 0", fontSize: "clamp(1.3rem, 3.2vw, 1.8rem)", color: "#ffffff" }}>
@@ -293,7 +293,7 @@ export function ThesisClient({
                   </div>
 
                   {/* SLIDE 03 / 06: BIG PICTURE + STOCK & FLOW */}
-                  <div style={{ flex: "0 0 100%", minWidth: "100%", padding: "28px 26px", minHeight: 380, display: "grid", alignContent: "center", gap: 16 }}>
+                  <div style={{ flex: "0 0 100%", minWidth: "100%", padding: "28px 26px", minHeight: 380, display: "flex", flexDirection: "column", justifyContent: "center", gap: 16 }}>
                     <div>
                       <div className="stat-label" style={{ color: "#60a5fa" }}>THE BIG PICTURE &amp; STOCK / FLOW</div>
                       <h3 style={{ margin: "4px 0 0", fontSize: "clamp(1.3rem, 3.2vw, 1.8rem)", color: "#ffffff" }}>
@@ -301,12 +301,12 @@ export function ThesisClient({
                       </h3>
                     </div>
 
-                    <div style={{ display: "grid", gap: 10 }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                       {[
                         ...report.evaluation.pillars[0].metrics.slice(0, 2),
                         ...report.evaluation.pillars[1].metrics.slice(0, 3),
                       ].map((m) => (
-                        <div key={m.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "rgba(255,255,255,0.06)", borderLeft: "3px solid #60a5fa", borderRadius: 10, padding: "10px 14px" }}>
+                        <div key={m.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, background: "rgba(255,255,255,0.06)", borderLeft: "3px solid #60a5fa", borderRadius: 10, padding: "10px 14px" }}>
                           <span style={{ color: "#c5d3f0", fontSize: "0.86rem" }}>{m.label}</span>
                           <strong className="tabular" style={{ color: "#ffffff", fontSize: "1.02rem" }}>{m.value}</strong>
                         </div>
@@ -319,7 +319,7 @@ export function ThesisClient({
                   </div>
 
                   {/* SLIDE 04 / 06: RELATIVE STRENGTH VS SOLANA */}
-                  <div style={{ flex: "0 0 100%", minWidth: "100%", padding: "28px 26px", minHeight: 380, display: "grid", alignContent: "center", gap: 16 }}>
+                  <div style={{ flex: "0 0 100%", minWidth: "100%", padding: "28px 26px", minHeight: 380, display: "flex", flexDirection: "column", justifyContent: "center", gap: 16 }}>
                     <div>
                       <div className="stat-label" style={{ color: "#60a5fa" }}>ECOSYSTEM &amp; RELATIVE STRENGTH</div>
                       <h3 style={{ margin: "4px 0 0", fontSize: "clamp(1.3rem, 3.2vw, 1.8rem)", color: "#ffffff" }}>
@@ -342,7 +342,7 @@ export function ThesisClient({
                   </div>
 
                   {/* SLIDE 05 / 06: SUPPLY, UNLOCKS & SAFETY RISKS */}
-                  <div style={{ flex: "0 0 100%", minWidth: "100%", padding: "28px 26px", minHeight: 380, display: "grid", alignContent: "center", gap: 16 }}>
+                  <div style={{ flex: "0 0 100%", minWidth: "100%", padding: "28px 26px", minHeight: 380, display: "flex", flexDirection: "column", justifyContent: "center", gap: 16 }}>
                     <div>
                       <div className="stat-label" style={{ color: "#60a5fa" }}>SUPPLY &amp; RISK CHECK</div>
                       <h3 style={{ margin: "4px 0 0", fontSize: "clamp(1.3rem, 3.2vw, 1.8rem)", color: "#ffffff" }}>
@@ -368,7 +368,7 @@ export function ThesisClient({
                   </div>
 
                   {/* SLIDE 06 / 06: THE VERDICT & KEY LEVELS */}
-                  <div style={{ flex: "0 0 100%", minWidth: "100%", padding: "28px 26px", minHeight: 380, display: "grid", alignContent: "center", gap: 16 }}>
+                  <div style={{ flex: "0 0 100%", minWidth: "100%", padding: "28px 26px", minHeight: 380, display: "flex", flexDirection: "column", justifyContent: "center", gap: 16 }}>
                     <div>
                       <div className="stat-label" style={{ color: "#60a5fa" }}>THE VERDICT &amp; KEY LEVELS</div>
                       <h3 style={{ margin: "4px 0 0", fontSize: "clamp(1.35rem, 3.4vw, 1.9rem)", color: "#ffffff" }}>
