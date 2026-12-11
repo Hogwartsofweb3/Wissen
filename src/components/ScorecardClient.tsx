@@ -155,23 +155,21 @@ function ForecastCard({
 
   return (
     <article ref={cardRef} className="card card-lift" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      {/* Calm Header row */}
+      {/* Calm single-line Header row (never wraps or overlaps on PNG export) */}
       <div
         style={{
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          gap: 10,
-          flexWrap: "wrap",
+          gap: 8,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
           <StatusPill status={st} />
-          <span className="pill">{p.sector}</span>
-          <span className="pill pill-blue">{p.kind === "token" ? "Coin Call" : "Sector Call"}</span>
+          <span className="pill" style={{ whiteSpace: "nowrap" }}>{p.sector}</span>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
           {walletAddr && (
             <button
               type="button"
@@ -185,13 +183,13 @@ function ForecastCard({
 
           {rec.stamp ? (
             <Link href={`/verify?id=${encodeURIComponent(rec.id)}`} style={{ textDecoration: "none" }}>
-              <span className="solana-stamp">
+              <span className="solana-stamp" style={{ whiteSpace: "nowrap" }}>
                 <SolanaLogo size={13} />
                 <span>{rec.stamp.cluster === "mainnet-beta" ? "Solana Mainnet" : "Solana Devnet"}</span>
               </span>
             </Link>
           ) : (
-            <span className="pill">Unstamped draft</span>
+            <span className="pill" style={{ whiteSpace: "nowrap" }}>Unstamped draft</span>
           )}
         </div>
       </div>

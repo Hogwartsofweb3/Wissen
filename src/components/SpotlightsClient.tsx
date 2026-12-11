@@ -27,15 +27,12 @@ function SpotlightCard({ sp }: { sp: SpotlightItem }) {
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          flexWrap: "wrap",
-          rowGap: 8,
-          columnGap: 8,
+          gap: 8,
         }}
       >
-        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", minWidth: 0 }}>
+        <div style={{ display: "flex", gap: 6, alignItems: "center", flexShrink: 0 }}>
           <span className="pill pill-navy" style={{ whiteSpace: "nowrap" }}>Pick #{sp.slot}</span>
           <span className="pill pill-blue" style={{ whiteSpace: "nowrap" }}>{sp.sector}</span>
-          <span className="pill tabular" style={{ whiteSpace: "nowrap" }}>{sp.date}</span>
         </div>
         <span
           className={`status-badge ${up ? "status-hit" : "status-miss"} tabular`}
@@ -50,6 +47,9 @@ function SpotlightCard({ sp }: { sp: SpotlightItem }) {
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <div className="stat-label tabular" style={{ color: "var(--muted)" }}>
+          Spotlight Date: {sp.date}
+        </div>
         <h2 style={{ margin: 0, fontSize: "1.4rem", lineHeight: 1.2, letterSpacing: "-0.02em", overflowWrap: "anywhere" }}>
           {sp.name} ({sp.symbol.toUpperCase()})
         </h2>

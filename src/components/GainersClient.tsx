@@ -45,14 +45,14 @@ function LeaderboardTable({
 
   return (
     <section ref={tableRef} className="card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 10 }}>
-        <div>
-          <h2 style={{ margin: "0 0 4px", fontSize: "1.35rem", letterSpacing: "-0.02em" }}>{title}</h2>
-          <p className="muted" style={{ margin: 0, fontSize: "0.86rem" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <h2 style={{ margin: "0 0 4px", fontSize: "1.35rem", lineHeight: 1.25, letterSpacing: "-0.02em" }}>{title}</h2>
+          <p className="muted" style={{ margin: 0, fontSize: "0.86rem", lineHeight: 1.45 }}>
             {subtitle}
           </p>
         </div>
-        <span className="pill">{rows.length} tokens</span>
+        <span className="pill" style={{ flexShrink: 0, whiteSpace: "nowrap" }}>{rows.length} tokens</span>
       </div>
 
       {/* Desktop 8-column table */}
