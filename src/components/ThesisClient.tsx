@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ForecastRecord } from "@/lib/forecasts/schema";
 import type { CatalogAsset, InvestmentThesisReport } from "@/lib/thesis/build";
 import type { PillarStatus } from "@/lib/thesis/evaluate";
+import type { WeeklyPickDecision } from "@/lib/thesis/schedule";
 import { CoinGeckoLogo, SolanaLogo } from "./BrandLogos";
 import { CardShareBar } from "./CardShareBar";
 import { SourceDrilldown } from "./SourceBadge";
@@ -52,13 +53,15 @@ export function ThesisClient({
   featuredForecast,
   catalog,
   initialReport,
+  weeklySchedule,
 }: {
   featuredForecast: ForecastRecord | null;
   catalog: CatalogAsset[];
   initialReport: InvestmentThesisReport | null;
+  weeklySchedule: WeeklyPickDecision;
 }) {
   const [report, setReport] = useState<InvestmentThesisReport | null>(initialReport);
-  const [activeId, setActiveId] = useState<string>(initialReport?.asset.coinId ?? "collector-crypt");
+  const [activeId, setActiveId] = useState<string>(initialReport?.asset.coinId ?? weeklySchedule.coinId);
   const [slideIdx, setSlideIdx] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -123,12 +126,12 @@ export function ThesisClient({
   // Auto-load on mount if server cache was cold
   useEffect(() => {
     if (!report && !loading) {
-      void loadThesis("collector-crypt");
+      void loadThesis(weeklySchedule.coinId);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const isMainPick = activeId === "collector-crypt";
+  const isMainPick = activeId === weeklySchedule.coinId;
   const totalSlides = 6;
   const goSlide = (n: number) => setSlideIdx((n + totalSlides) % totalSlides);
 
@@ -147,6 +150,50 @@ export function ThesisClient({
 
   return (
     <div style={{ display: "grid", gap: 28 }}>
+      {/* Weekly Lock & Monday Rotation Status Bar */}
+      <div className="card card-tint" style={{ display: "flex", flexDirection: "column", gap: 10, padding: "16px 20px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <span className="pill pill-navy tabular">{weeklySchedule.weekKey}</span>
+            <span className="pill pill-blue">
+              {weeklySchedule.decision === "retained_high_conviction"
+                ? "Retained on High Conviction (4/4 Gates)"
+                : "Locked Weekly Focus"}
+            </span>
+            <span className="muted tabular" style={{ fontSize: "0.82rem" }}>
+              Week of Mon {weeklySchedule.weekStartIso} · Next rotation: Mon {weeklySchedule.nextRefreshIso.slice(0, 10)} 00:00 UTC
+            </span>
+          </div>
+          {!isMainPick && (
+            <button
+              type="button"
+              className="btn btn-sm btn-primary"
+              onClick={() => loadThesis(weeklySchedule.coinId)}
+            >
+              Back to This Week&apos;s Pick (${weeklySchedule.symbol.toUpperCase()})
+            </button>
+          )}
+        </div>
+        <p style={{ margin: 0, fontSize: "0.86rem", lineHeight: 1.5, color: "var(--navy)" }}>
+          {weeklySchedule.rationale}
+        </p>
+        {weeklySchedule.retentionChecks.length > 0 && (
+          <details>
+            <summary style={{ cursor: "pointer", fontSize: "0.8rem", fontWeight: 700, color: "var(--blue)" }}>
+              Inspect the 4-gate High-Conviction Retention Audit
+            </summary>
+            <div style={{ display: "grid", gap: 6, marginTop: 8 }}>
+              {weeklySchedule.retentionChecks.map((chk) => (
+                <div key={chk.label} className="code-box" style={{ fontFamily: "inherit", fontSize: "0.8rem", display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+                  <strong>{chk.passed ? "✓" : "✕"} {chk.label}</strong>
+                  <span className="muted">{chk.evidence}</span>
+                </div>
+              ))}
+            </div>
+          </details>
+        )}
+      </div>
+
       {error && (
         <div className="card card-navy" role="alert" style={{ padding: 16 }}>
           <strong>Could not load live numbers:</strong> {error}

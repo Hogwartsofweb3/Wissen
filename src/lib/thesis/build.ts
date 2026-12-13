@@ -60,6 +60,8 @@ export type InvestmentThesisReport = {
     change7dPct: number | null;
     change30dPct: number | null;
     change90dPct: number | null;
+    solanaLiquidityUsd: number;
+    isHoneypot: boolean;
   };
   macro: MacroHealth;
   fundamentals: ProtocolFundamentals | null;
@@ -209,6 +211,8 @@ export async function buildInvestmentThesis(coinIdRaw: string): Promise<Investme
       change7dPct,
       change30dPct,
       change90dPct,
+      solanaLiquidityUsd,
+      isHoneypot: security.isHoneypot,
     },
     macro,
     fundamentals,
