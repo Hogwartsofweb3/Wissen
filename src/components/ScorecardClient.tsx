@@ -126,6 +126,49 @@ function ThesisRangeBar({
   );
 }
 
+function WindowProgressBar({ createdAt, expiresAt, horizonDays }: { createdAt: string; expiresAt: string; horizonDays: number }) {
+  const startMs = new Date(createdAt).getTime();
+  const endMs = new Date(expiresAt).getTime();
+  const nowMs = Date.now();
+  const totalMs = Math.max(1, endMs - startMs);
+  const elapsedMs = Math.max(0, Math.min(totalMs, nowMs - startMs));
+  const pct = Math.round((elapsedMs / totalMs) * 100);
+  const dayNum = Math.min(horizonDays, Math.max(1, Math.ceil(elapsedMs / 86_400_000)));
+  const daysLeft = Math.max(0, Math.ceil((endMs - nowMs) / 86_400_000));
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.75rem" }} className="tabular">
+        <span style={{ fontWeight: 700, color: "var(--navy)" }}>
+          Grading Window: Day {dayNum} of {horizonDays}
+        </span>
+        <span className="muted">
+          {daysLeft === 0 ? "Final grading window reached" : `${daysLeft}d left · ends ${expiresAt.slice(0, 10)}`}
+        </span>
+      </div>
+      <div
+        style={{
+          height: 8,
+          borderRadius: 999,
+          background: "var(--blue-tint)",
+          border: "1px solid rgba(11, 31, 75, 0.2)",
+          overflow: "hidden",
+        }}
+        aria-label={`Grading window ${pct}% elapsed`}
+      >
+        <div
+          style={{
+            width: `${Math.max(6, pct)}%`,
+            height: "100%",
+            background: "var(--blue)",
+            borderRadius: 999,
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
 function ForecastCard({
   rec,
   activeScore,
@@ -298,6 +341,8 @@ function ForecastCard({
           </div>
         </div>
       )}
+
+      <WindowProgressBar createdAt={p.createdAt} expiresAt={p.expiresAt} horizonDays={p.horizonDays} />
 
       {/* Share Card as PNG + Action Row */}
       <CardShareBar

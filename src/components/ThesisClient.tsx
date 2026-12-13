@@ -24,6 +24,52 @@ const fmtPrice = (n: number) =>
 const fmtPct = (n: number | null) =>
   n === null || !Number.isFinite(n) ? "n/a" : `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`;
 
+function RelativeStrengthChart({
+  data,
+  symbol,
+}: {
+  data: { date: string; assetIdx: number; solIdx: number }[];
+  symbol: string;
+}) {
+  if (data.length < 4) return null;
+  const W = 560;
+  const H = 132;
+  const padX = 12;
+  const padY = 14;
+  const allVals = [...data.map((d) => d.assetIdx), ...data.map((d) => d.solIdx), 100];
+  const min = Math.min(...allVals);
+  const max = Math.max(...allVals);
+  const span = max - min || 1;
+  const xFor = (i: number) => padX + (i / (data.length - 1)) * (W - padX * 2);
+  const yFor = (v: number) => H - padY - ((v - min) / span) * (H - padY * 2);
+  const assetPts = data.map((d, i) => `${xFor(i).toFixed(1)},${yFor(d.assetIdx).toFixed(1)}`).join(" ");
+  const solPts = data.map((d, i) => `${xFor(i).toFixed(1)},${yFor(d.solIdx).toFixed(1)}`).join(" ");
+  const base100Y = yFor(100);
+  const last = data[data.length - 1];
+
+  return (
+    <div style={{ background: "rgba(255,255,255,0.06)", borderRadius: 12, padding: "12px 14px", border: "1px solid rgba(255,255,255,0.16)", display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, fontSize: "0.74rem" }}>
+        <span style={{ color: "#9eb8ee", fontWeight: 700 }}>90-Day Indexed Trend (Start = 100)</span>
+        <div style={{ display: "flex", gap: 12, alignItems: "center" }} className="tabular">
+          <span style={{ color: "#60a5fa", fontWeight: 800 }}>● ${symbol.toUpperCase()}: {last.assetIdx.toFixed(0)}</span>
+          <span style={{ color: "#c5d3f0", fontWeight: 700 }}>- - SOL: {last.solIdx.toFixed(0)}</span>
+        </div>
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", display: "block" }} aria-label={`90-day ${symbol} vs SOL chart`}>
+        <line x1={padX} y1={base100Y} x2={W - padX} y2={base100Y} stroke="rgba(255,255,255,0.18)" strokeDasharray="3 4" strokeWidth="1" />
+        <polyline fill="none" stroke="#9eb8ee" strokeDasharray="5 4" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points={solPts} />
+        <polyline fill="none" stroke="#60a5fa" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" points={assetPts} />
+      </svg>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.7rem", color: "#8fa9de" }} className="tabular">
+        <span>{data[0].date}</span>
+        <span>{data[Math.floor(data.length / 2)].date}</span>
+        <span>{last.date}</span>
+      </div>
+    </div>
+  );
+}
+
 function PillarPill({ status }: { status: PillarStatus }) {
   if (status === "Strong") {
     return (
@@ -382,6 +428,10 @@ export function ThesisClient({
                         </div>
                       ))}
                     </div>
+
+                    {report.chart90d && report.chart90d.length >= 4 && (
+                      <RelativeStrengthChart data={report.chart90d} symbol={report.asset.symbol} />
+                    )}
 
                     <p style={{ margin: 0, color: "#c5d3f0", fontSize: "0.9rem", lineHeight: 1.6 }}>
                       {report.evaluation.pillars[3].explanation}

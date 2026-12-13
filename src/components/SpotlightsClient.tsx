@@ -302,6 +302,78 @@ export function SpotlightsClient({ initial }: { initial: SpotlightsResult | null
         ))}
       </div>
 
+      {/* Analyst-Exclusive Solana Pool Radar (/onchain/pools/megafilter) */}
+      {data.poolRadar && data.poolRadar.length > 0 && (
+        <section className="card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <span className="pill pill-blue">CoinGecko Megafilter · Analyst Feed</span>
+              <h2 style={{ margin: "8px 0 4px", fontSize: "1.35rem", letterSpacing: "-0.02em" }}>
+                Live Solana Pool Radar
+              </h2>
+              <p className="muted" style={{ margin: 0, fontSize: "0.86rem", lineHeight: 1.45 }}>
+                Most active Solana DEX pools (Liquidity &gt;= $250k, 24h Volume &gt;= $50k) with live buy vs sell transaction pressure.
+              </p>
+            </div>
+            <span className="pill tabular" style={{ flexShrink: 0, whiteSpace: "nowrap" }}>
+              {data.poolRadar.length} live pools
+            </span>
+          </div>
+
+          <div className="desktop-table">
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.88rem" }}>
+              <thead>
+                <tr style={{ borderBottom: "1.75px solid var(--navy)", textAlign: "left" }}>
+                  <th style={{ padding: "8px 6px" }}>Pool</th>
+                  <th style={{ padding: "8px 6px" }}>Liquidity</th>
+                  <th style={{ padding: "8px 6px" }}>24h Volume</th>
+                  <th style={{ padding: "8px 6px" }}>24h Move</th>
+                  <th style={{ padding: "8px 6px" }}>24h Buys / Sells</th>
+                  <th style={{ padding: "8px 6px" }}>Buy Pressure</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.poolRadar.map((pool) => (
+                  <tr key={pool.address} style={{ borderBottom: "1px solid rgba(11, 31, 75, 0.14)" }}>
+                    <td style={{ padding: "10px 6px", fontWeight: 700 }}>{pool.name}</td>
+                    <td className="tabular" style={{ padding: "10px 6px" }}>{fmtUsd(pool.reserveUsd)}</td>
+                    <td className="tabular" style={{ padding: "10px 6px", fontWeight: 700 }}>{fmtUsd(pool.volume24hUsd)}</td>
+                    <td className="tabular" style={{ padding: "10px 6px", fontWeight: 700, color: (pool.change24hPct ?? 0) >= 0 ? "var(--blue)" : "var(--navy)" }}>
+                      {pool.change24hPct !== null ? `${pool.change24hPct >= 0 ? "▲ +" : "▼ "}${pool.change24hPct.toFixed(1)}%` : "n/a"}
+                    </td>
+                    <td className="tabular muted" style={{ padding: "10px 6px" }}>
+                      {pool.buys24h.toLocaleString()} / {pool.sells24h.toLocaleString()}
+                    </td>
+                    <td className="tabular" style={{ padding: "10px 6px", fontWeight: 700 }}>
+                      {pool.buyPressurePct !== null ? `${pool.buyPressurePct.toFixed(0)}% buys` : "n/a"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mobile-cards">
+            {data.poolRadar.map((pool) => (
+              <div key={`mp-${pool.address}`} className="code-box" style={{ display: "flex", flexDirection: "column", gap: 6, fontFamily: "inherit" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                  <strong>{pool.name}</strong>
+                  <span className="tabular" style={{ fontWeight: 800, color: (pool.change24hPct ?? 0) >= 0 ? "var(--blue)" : "var(--navy)" }}>
+                    {pool.change24hPct !== null ? `${pool.change24hPct >= 0 ? "▲ +" : "▼ "}${pool.change24hPct.toFixed(1)}%` : "n/a"}
+                  </span>
+                </div>
+                <div className="tabular muted" style={{ fontSize: "0.78rem", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
+                  <span>Liq: {fmtUsd(pool.reserveUsd)}</span>
+                  <span>24h Vol: {fmtUsd(pool.volume24hUsd)}</span>
+                  <span>Buys/Sells: {pool.buys24h}/{pool.sells24h}</span>
+                  <span>Buy share: {pool.buyPressurePct !== null ? `${pool.buyPressurePct.toFixed(0)}%` : "n/a"}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       <SourceDrilldown
         label="See CoinGecko data sources behind today's spotlights"
         sources={data.sources.map((s) => ({ endpoint: s.endpoint, fetchedAt: s.lastFetchedAt }))}

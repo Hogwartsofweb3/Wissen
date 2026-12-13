@@ -83,6 +83,7 @@ export function VerifyClient({
   const [cluster, setCluster] = useState<SolanaCluster>("mainnet-beta");
   const [loading, setLoading] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
+  const [blinkCopied, setBlinkCopied] = useState(false);
   const [result, setResult] = useState<VerifyApiResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -407,16 +408,41 @@ export function VerifyClient({
           </div>
 
           {selectedRecord && (
-            <div className="code-box">
+            <div className="code-box" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <div>
-                <strong>Digital Fingerprint (SHA-256):</strong> {selectedRecord.hash.slice(0, 32)}…
+                <strong>Digital Fingerprint (SHA-256):</strong> {selectedRecord.hash.slice(0, 32)}...
               </div>
               <div>
                 <strong>Solana Stamp:</strong>{" "}
                 {selectedRecord.stamp
-                  ? `${selectedRecord.stamp.signature.slice(0, 32)}… (${selectedRecord.stamp.cluster})`
+                  ? `${selectedRecord.stamp.signature.slice(0, 32)}... (${selectedRecord.stamp.cluster})`
                   : "Pending stamp"}
               </div>
+              {selectedRecord.stamp && (
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", paddingTop: 6, borderTop: "1px solid rgba(11, 31, 75, 0.14)", fontFamily: "inherit" }}>
+                  <span className="pill pill-blue" style={{ fontSize: "0.72rem" }}>Solana Action / Blink v2.2</span>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={async () => {
+                      const blinkEndpoint = `${window.location.origin}/api/actions/call/${encodeURIComponent(selectedRecord.id)}`;
+                      await navigator.clipboard.writeText(blinkEndpoint);
+                      setBlinkCopied(true);
+                      setTimeout(() => setBlinkCopied(false), 1800);
+                    }}
+                  >
+                    {blinkCopied ? "✓ Blink URL Copied" : "Copy Solana Blink URL"}
+                  </button>
+                  <a
+                    href={`https://dial.to/?action=${encodeURIComponent(`solana-action:https://wissen-three.vercel.app/api/actions/call/${selectedRecord.id}`)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn btn-sm"
+                  >
+                    Preview Live Blink on dial.to ↗
+                  </a>
+                </div>
+              )}
             </div>
           )}
 

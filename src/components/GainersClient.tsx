@@ -154,10 +154,14 @@ export function GainersClient({
   initial: {
     generatedAt: string;
     report: GainersLosersReport;
+    screenedCount?: number;
+    noiseBlockedCount?: number;
+    excludedBreakdown?: Record<string, number>;
     sources: SourceSummary[];
   } | null;
 }) {
   const [data, setData] = useState(initial);
+  const [sectorFilter, setSectorFilter] = useState<string>("All");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -167,7 +171,15 @@ export function GainersClient({
     try {
       const res = await fetch("/api/gainers?refresh=1");
       const text = await res.text();
-      let json: { generatedAt: string; report: GainersLosersReport; sources: SourceSummary[]; error?: string };
+      let json: {
+        generatedAt: string;
+        report: GainersLosersReport;
+        screenedCount?: number;
+        noiseBlockedCount?: number;
+        excludedBreakdown?: Record<string, number>;
+        sources: SourceSummary[];
+        error?: string;
+      };
       try {
         json = JSON.parse(text);
       } catch {
@@ -219,24 +231,77 @@ export function GainersClient({
 
   const th = data.report.thresholds;
   const srcRefs = data.sources.map((s) => ({ endpoint: s.endpoint, fetchedAt: s.lastFetchedAt }));
+  const availableSectors = [
+    "All",
+    ...Array.from(new Set([...data.report.topGainers, ...data.report.topLosers].map((r) => r.sector))),
+  ];
+  const filteredGainers =
+    sectorFilter === "All" ? data.report.topGainers : data.report.topGainers.filter((r) => r.sector === sectorFilter);
+  const filteredLosers =
+    sectorFilter === "All" ? data.report.topLosers : data.report.topLosers.filter((r) => r.sector === sectorFilter);
 
   return (
     <div style={{ display: "grid", gap: 22, marginTop: 24 }}>
-      <div className="card card-tint" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 14 }}>
-        <div style={{ display: "grid", gap: 4 }}>
-          <div className="stat-label">Active Liquidity &amp; Safety Filters (from config.ts)</div>
-          <div className="tabular" style={{ fontSize: "0.88rem", fontWeight: 700 }}>
-            Solana Liq ≥ {fmtUsd(th.minSolanaLiquidityUsd)} · 24h Vol ≥ {fmtUsd(th.minSolanaVolume24hUsd)} · Pool Age ≥{" "}
-            {th.minPoolAgeDays}d · MCap ≥ {fmtUsd(th.minMarketCapUsd)}
+      <div className="card card-tint" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 14 }}>
+          <div style={{ display: "grid", gap: 4 }}>
+            <div className="stat-label">Active Liquidity &amp; Safety Filters (from config.ts)</div>
+            <div className="tabular" style={{ fontSize: "0.88rem", fontWeight: 700 }}>
+              Solana Liq ≥ {fmtUsd(th.minSolanaLiquidityUsd)} · 24h Vol ≥ {fmtUsd(th.minSolanaVolume24hUsd)} · Pool Age ≥{" "}
+              {th.minPoolAgeDays}d · MCap ≥ {fmtUsd(th.minMarketCapUsd)}
+            </div>
+            <div className="muted" style={{ fontSize: "0.8rem" }}>
+              {data.report.eligibleCount} qualified Solana tokens · updated {new Date(data.generatedAt).toUTCString()}
+            </div>
           </div>
-          <div className="muted" style={{ fontSize: "0.8rem" }}>
-            {data.report.eligibleCount} qualified Solana tokens · updated {new Date(data.generatedAt).toUTCString()}
-          </div>
+
+          <button type="button" className="btn btn-sm btn-primary" onClick={refresh} disabled={loading}>
+            {loading ? "Refreshing..." : "Refresh live data"}
+          </button>
         </div>
 
-        <button type="button" className="btn btn-sm btn-primary" onClick={refresh} disabled={loading}>
-          {loading ? "Refreshing…" : "Refresh live data"}
-        </button>
+        {/* Noise Blocked Transparency Bar */}
+        {typeof data.noiseBlockedCount === "number" && data.noiseBlockedCount > 0 && (
+          <div
+            className="code-box"
+            style={{ fontFamily: "inherit", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}
+          >
+            <div>
+              <strong style={{ color: "var(--blue)" }}>Noise Blocked:</strong>{" "}
+              <strong className="tabular">{data.noiseBlockedCount.toLocaleString()}</strong> tokens stripped out from{" "}
+              <span className="tabular">{(data.screenedCount ?? data.noiseBlockedCount + data.report.eligibleCount).toLocaleString()}</span>{" "}
+              screened Solana ecosystem coins (illiquid pools, too-new pools, stablecoins, or multichain noise).
+            </div>
+            {data.excludedBreakdown && (
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                {data.excludedBreakdown.low_solana_liquidity ? (
+                  <span className="pill tabular">{data.excludedBreakdown.low_solana_liquidity} low liq</span>
+                ) : null}
+                {data.excludedBreakdown.pool_too_new ? (
+                  <span className="pill tabular">{data.excludedBreakdown.pool_too_new} too new</span>
+                ) : null}
+                {data.excludedBreakdown.low_solana_volume ? (
+                  <span className="pill tabular">{data.excludedBreakdown.low_solana_volume} low vol</span>
+                ) : null}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 1-Click Sector Filter Pills */}
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+          <span className="stat-label" style={{ marginRight: 4 }}>Filter by sector:</span>
+          {availableSectors.map((sec) => (
+            <button
+              key={sec}
+              type="button"
+              className={`btn btn-sm${sectorFilter === sec ? " btn-navy" : ""}`}
+              onClick={() => setSectorFilter(sec)}
+            >
+              {sec}
+            </button>
+          ))}
+        </div>
       </div>
 
       {error && (
@@ -246,16 +311,16 @@ export function GainersClient({
       )}
 
       <LeaderboardTable
-        title="Top 10 Weekly Gainers"
+        title={sectorFilter === "All" ? "Top 10 Weekly Gainers" : `Weekly Gainers (${sectorFilter})`}
         subtitle="Strongest 7-day performers that pass Solana onchain liquidity, volume, and pool-age gates."
-        rows={data.report.topGainers}
+        rows={filteredGainers}
         sources={srcRefs}
       />
 
       <LeaderboardTable
-        title="Top 10 Weekly Losers"
+        title={sectorFilter === "All" ? "Top 10 Weekly Losers" : `Weekly Losers (${sectorFilter})`}
         subtitle="Weakest 7-day performers inside the same verified Solana universe."
-        rows={data.report.topLosers}
+        rows={filteredLosers}
         sources={srcRefs}
       />
     </div>

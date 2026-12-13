@@ -2,6 +2,7 @@ import {
   insights,
   marketsByIds,
   news,
+  onchainPoolsMegafilter,
   onchainTokenInfo,
   onchainTokenTopHolders,
   type InsightItem,
@@ -51,11 +52,24 @@ export type SpotlightItem = {
   disclaimer: "Research only, not financial advice.";
 };
 
+export type PoolRadarItem = {
+  address: string;
+  name: string;
+  reserveUsd: number;
+  volume24hUsd: number;
+  change24hPct: number | null;
+  buys24h: number;
+  sells24h: number;
+  buyPressurePct: number | null;
+};
+
 export type SpotlightsResult = {
   generatedAt: string;
   date: string;
   leadingSectors: Sector[];
   spotlights: SpotlightItem[];
+  /** Live active Solana DEX pools from CoinGecko Analyst-exclusive /onchain/pools/megafilter. */
+  poolRadar?: PoolRadarItem[];
   sources: SourceSummary[];
 };
 
@@ -403,11 +417,41 @@ export async function buildDailySpotlights(opts: {
     };
   });
 
+  // Pull top 6 liquid Solana DEX pools from CoinGecko's Analyst-exclusive /onchain/pools/megafilter
+  let poolRadar: PoolRadarItem[] = [];
+  try {
+    const mf = await onchainPoolsMegafilter({ minReserveUsd: 250_000, minVolume24hUsd: 50_000 });
+    sources.add(mf.source);
+    poolRadar = (mf.data.data ?? [])
+      .slice(0, 6)
+      .map((entry) => {
+        const a = entry.attributes;
+        const buys = Number(a.transactions?.h24?.buys ?? 0);
+        const sells = Number(a.transactions?.h24?.sells ?? 0);
+        const totalTx = buys + sells;
+        const ch24 = a.price_change_percentage?.h24 !== undefined ? Number(a.price_change_percentage.h24) : null;
+        return {
+          address: a.address,
+          name: a.name,
+          reserveUsd: Number(a.reserve_in_usd ?? 0),
+          volume24hUsd: Number(a.volume_usd?.h24 ?? 0),
+          change24hPct: ch24 !== null && Number.isFinite(ch24) ? ch24 : null,
+          buys24h: buys,
+          sells24h: sells,
+          buyPressurePct: totalTx > 0 ? (buys / totalTx) * 100 : null,
+        };
+      })
+      .filter((p) => p.reserveUsd > 0 && p.volume24hUsd > 0);
+  } catch {
+    // non-fatal
+  }
+
   return {
     generatedAt: now.toISOString(),
     date,
     leadingSectors,
     spotlights,
+    poolRadar: poolRadar.length ? poolRadar : undefined,
     sources: [...opts.rotation.sources, ...sources.summary()],
   };
 }

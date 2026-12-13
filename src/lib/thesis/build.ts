@@ -66,6 +66,8 @@ export type InvestmentThesisReport = {
   macro: MacroHealth;
   fundamentals: ProtocolFundamentals | null;
   evaluation: ThesisEvaluation;
+  /** Normalized 90-day Coin vs SOL price index (base = 100) for Slide 04 chart. */
+  chart90d?: { date: string; assetIdx: number; solIdx: number }[];
   sources: SourceRef[];
   sourceSummary: SourceSummary[];
 };
@@ -197,6 +199,39 @@ export async function buildInvestmentThesis(coinIdRaw: string): Promise<Investme
     ...(fundamentals?.sources ?? []),
   ];
 
+  // Build normalized 90d Coin vs SOL chart points (base 100 at start)
+  const chart90d: { date: string; assetIdx: number; solIdx: number }[] = [];
+  const aSeries = chart90?.data.prices ?? [];
+  const sSeries = solChart90?.data.prices ?? [];
+  if (aSeries.length >= 4 && sSeries.length >= 4) {
+    const baseA = aSeries[0][1];
+    const startTs = aSeries[0][0];
+    const baseSolPt = nearestPoint(sSeries, startTs);
+    const baseSol = baseSolPt && baseSolPt[1] > 0 ? baseSolPt[1] : sSeries[0][1];
+    if (baseA > 0 && baseSol > 0) {
+      const step = Math.max(1, Math.floor(aSeries.length / 26));
+      for (let i = 0; i < aSeries.length; i += step) {
+        const pt = aSeries[i];
+        const sPt = nearestPoint(sSeries, pt[0]);
+        if (!sPt) continue;
+        chart90d.push({
+          date: new Date(pt[0]).toISOString().slice(5, 10),
+          assetIdx: Number(((pt[1] / baseA) * 100).toFixed(1)),
+          solIdx: Number(((sPt[1] / baseSol) * 100).toFixed(1)),
+        });
+      }
+      const lastA = aSeries[aSeries.length - 1];
+      const lastS = nearestPoint(sSeries, lastA[0]);
+      if (lastS && chart90d[chart90d.length - 1]?.date !== new Date(lastA[0]).toISOString().slice(5, 10)) {
+        chart90d.push({
+          date: new Date(lastA[0]).toISOString().slice(5, 10),
+          assetIdx: Number(((lastA[1] / baseA) * 100).toFixed(1)),
+          solIdx: Number(((lastS[1] / baseSol) * 100).toFixed(1)),
+        });
+      }
+    }
+  }
+
   return {
     generatedAt: new Date().toISOString(),
     asset: {
@@ -217,6 +252,7 @@ export async function buildInvestmentThesis(coinIdRaw: string): Promise<Investme
     macro,
     fundamentals,
     evaluation,
+    chart90d: chart90d.length >= 4 ? chart90d : undefined,
     sources: flatSources,
     sourceSummary: summary,
   };

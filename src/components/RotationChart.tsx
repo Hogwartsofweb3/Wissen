@@ -11,6 +11,28 @@ const fmtUsd = (n: number) =>
 
 const fmtPp = (n: number | null) => (n === null ? "n/a" : `${n >= 0 ? "+" : ""}${n.toFixed(2)}pp`);
 
+function SectorSparkline({ points, positive }: { points: number[]; positive: boolean }) {
+  if (points.length < 2) return null;
+  const min = Math.min(...points);
+  const max = Math.max(...points);
+  const span = max - min || 0.01;
+  const W = 58;
+  const H = 18;
+  const coords = points
+    .map((v, i) => {
+      const x = (i / (points.length - 1)) * (W - 4) + 2;
+      const y = H - 2 - ((v - min) / span) * (H - 4);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+  const stroke = positive ? "#1D4ED8" : "#0B1F4B";
+  return (
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-label="7-day market share trend" style={{ display: "block", flexShrink: 0 }}>
+      <polyline fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points={coords} />
+    </svg>
+  );
+}
+
 export function RotationChart({
   sectors,
   leader,
@@ -92,14 +114,32 @@ export function RotationChart({
                       Leader
                     </span>
                   )}
+                  {s.momentumLabel && (
+                    <span
+                      className={`pill ${s.momentumLabel === "Accelerating" ? "pill-blue" : ""}`}
+                      style={{ fontSize: "0.64rem", padding: "1px 7px" }}
+                      title={
+                        s.momentum48hPp !== undefined && s.momentum48hPp !== null
+                          ? `Last 48h share move: ${fmtPp(s.momentum48hPp)}`
+                          : "48h velocity"
+                      }
+                    >
+                      {s.momentumLabel}
+                    </span>
+                  )}
                   {s.thin && (
                     <span className="pill" style={{ fontSize: "0.66rem", padding: "1px 7px" }}>
                       Thin
                     </span>
                   )}
                 </div>
-                <div className="muted tabular" style={{ fontSize: "0.75rem", marginTop: 2 }}>
-                  {s.tokenCount} tokens · {s.shareNowPct.toFixed(1)}% share
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 3 }}>
+                  <span className="muted tabular" style={{ fontSize: "0.75rem" }}>
+                    {s.tokenCount} tokens · {s.shareNowPct.toFixed(1)}% share
+                  </span>
+                  {s.trend7dPct && s.trend7dPct.length >= 2 && (
+                    <SectorSparkline points={s.trend7dPct} positive={pos} />
+                  )}
                 </div>
               </div>
 

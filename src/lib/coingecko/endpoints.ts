@@ -162,3 +162,25 @@ export const topGainersLosers = (duration: "24h" | "7d" = "7d") =>
     params: { vs_currency: "usd", duration, top_coins: 1000 },
   });
 
+export type MegafilterPoolAttrs = {
+  address: string;
+  name: string;
+  reserve_in_usd: string | null;
+  volume_usd?: { h24?: string } | null;
+  price_change_percentage?: { h24?: string } | null;
+  transactions?: { h24?: { buys?: number; sells?: number; buyers?: number; sellers?: number } } | null;
+};
+
+/** Analyst-exclusive onchain pool megafilter (CONFIRMED in SPEC Section 7). */
+export const onchainPoolsMegafilter = (opts: { minReserveUsd?: number; minVolume24hUsd?: number } = {}) =>
+  cgGet<{ data: { id: string; attributes: MegafilterPoolAttrs }[] }>("/onchain/pools/megafilter", {
+    params: {
+      networks: "solana",
+      sort: "h24_volume_usd_desc",
+      reserve_in_usd_min: opts.minReserveUsd ?? 250_000,
+      h24_volume_usd_min: opts.minVolume24hUsd ?? 50_000,
+      page: 1,
+    },
+    ttlSeconds: 15 * 60,
+  });
+

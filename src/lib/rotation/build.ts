@@ -41,6 +41,12 @@ export async function buildRotation(opts: { maxPages?: number; concurrency?: num
       dropped.push(u.id);
       return;
     }
+    const nowMs = Date.now();
+    const mcapSeries7d = Array.from({ length: 7 }, (_, i) => {
+      const daysAgo = 6 - i;
+      const pt = nearestPoint(mc, nowMs - daysAgo * 86_400_000);
+      return pt && pt[1] > 0 ? pt[1] : nowPt[1];
+    });
     baseline.push(thenPt[0]);
     tokens.push({
       id: u.id,
@@ -50,6 +56,7 @@ export async function buildRotation(opts: { maxPages?: number; concurrency?: num
       mcap7d: thenPt[1],
       priceNow: nowPrice[1],
       price7d: thenPrice[1],
+      mcapSeries7d,
     });
   });
 

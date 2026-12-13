@@ -9,6 +9,10 @@ export type GainersLosersResult = {
   report: GainersLosersReport;
   /** IDs also flagged on CoinGecko's global /coins/top_gainers_losers (7d) feed. */
   globalFeedMatches: string[];
+  /** Transparency counts showing how much illiquid/new/multichain noise was blocked. */
+  screenedCount?: number;
+  noiseBlockedCount?: number;
+  excludedBreakdown?: Record<string, number>;
   sources: SourceSummary[];
 };
 
@@ -89,10 +93,15 @@ export async function buildGainersLosers(opts: {
     if (!mergedSources.some((m) => m.endpoint === s.endpoint)) mergedSources.push(s);
   }
 
+  const noiseBlockedCount = Object.values(universe.excluded).reduce((a, b) => a + b, 0);
+
   return {
     generatedAt: new Date().toISOString(),
     report,
     globalFeedMatches,
+    screenedCount: universe.stages.ecosystem,
+    noiseBlockedCount,
+    excludedBreakdown: universe.excluded,
     sources: mergedSources,
   };
 }

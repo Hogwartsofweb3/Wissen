@@ -8,6 +8,8 @@ export type RotationToken = {
   mcap7d: number;
   priceNow: number;
   price7d: number;
+  /** Optional 7 daily market-cap snapshots (day -6 .. today) for sector sparklines. */
+  mcapSeries7d?: number[];
 };
 
 export type SectorRotation = {
@@ -30,6 +32,12 @@ export type SectorRotation = {
   indexMedianPct: number;
   /** Share of tokens whose price is up over 7 days, in percent. */
   breadthUpPct: number;
+  /** 7-day daily sector market-share percentage series (day -6 .. today) for inline sparklines. */
+  trend7dPct?: number[];
+  /** Last 48-hour market-share change (percentage points). */
+  momentum48hPp?: number | null;
+  /** Plain-English short-term velocity relative to the 7-day trend. */
+  momentumLabel?: "Accelerating" | "Steady" | "Cooling";
 };
 
 export type RotationReport = {
@@ -93,6 +101,34 @@ export function computeRotation(tokens: RotationToken[], minTokens: number = RAN
     }
 
     const returns = mine.filter((x) => x.price7d > 0).map((x) => (x.priceNow / x.price7d - 1) * 100);
+
+    // Build 7-day sector share sparkline & 48h momentum when daily series are present
+    const hasSeries = tokens.some((x) => x.mcapSeries7d && x.mcapSeries7d.length === 7);
+    let trend7dPct: number[] | undefined;
+    let momentum48hPp: number | null = null;
+    let momentumLabel: "Accelerating" | "Steady" | "Cooling" | undefined;
+
+    if (hasSeries) {
+      trend7dPct = Array.from({ length: 7 }, (_, dayIdx) => {
+        let secSum = 0;
+        let allSum = 0;
+        for (const tok of tokens) {
+          const val = tok.mcapSeries7d?.[dayIdx] ?? tok.mcapNow;
+          allSum += val;
+          if (tok.sector === sector) secSum += val;
+        }
+        return pct(secSum, allSum);
+      });
+      const m48 = trend7dPct[6] - trend7dPct[4];
+      momentum48hPp = m48;
+      const d7 = shareNow - shareThen;
+      if (d7 >= 0 && m48 >= 0.05) momentumLabel = "Accelerating";
+      else if (d7 < 0 && m48 <= -0.05) momentumLabel = "Cooling";
+      else if (d7 >= 0 && m48 <= -0.05) momentumLabel = "Cooling";
+      else if (d7 < 0 && m48 >= 0.05) momentumLabel = "Accelerating";
+      else momentumLabel = "Steady";
+    }
+
     return {
       sector,
       tokenCount: mine.length,
@@ -107,6 +143,9 @@ export function computeRotation(tokens: RotationToken[], minTokens: number = RAN
       indexEqualWeightPct: returns.length ? returns.reduce((a, b) => a + b, 0) / returns.length : 0,
       indexMedianPct: median(returns),
       breadthUpPct: returns.length ? (returns.filter((r) => r > 0).length / returns.length) * 100 : 0,
+      trend7dPct,
+      momentum48hPp,
+      momentumLabel,
     };
   });
 
