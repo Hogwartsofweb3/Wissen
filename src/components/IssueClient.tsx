@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { ForecastRecord } from "@/lib/forecasts/schema";
 import type { ProtocolComparisonResult } from "@/lib/modules/comparison";
 import type { RotationResult } from "@/lib/rotation/build";
+import type { InvestmentThesisReport } from "@/lib/thesis/build";
+import type { WeeklyPickDecision } from "@/lib/thesis/schedule";
 import type { DraftRecord } from "@/lib/writing/drafts";
 import { SolanaLogo } from "./BrandLogos";
 import { RotationChart } from "./RotationChart";
@@ -13,16 +14,21 @@ import { SourceDrilldown } from "./SourceBadge";
 const fmtUsd = (n: number) =>
   n >= 1e9 ? `$${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : `$${Math.round(n).toLocaleString()}`;
 
+const fmtPrice = (n: number) =>
+  n >= 100 ? `$${n.toFixed(2)}` : n >= 1 ? `$${n.toFixed(3)}` : `$${n.toPrecision(4)}`;
+
 export function IssueClient({
   initialRotation,
   initialComparison,
   weeklyNote,
-  latestThesis,
+  weeklyPick,
+  weeklyReport,
 }: {
   initialRotation: RotationResult | null;
   initialComparison: ProtocolComparisonResult | null;
   weeklyNote: DraftRecord | null;
-  latestThesis: ForecastRecord | null;
+  weeklyPick: WeeklyPickDecision;
+  weeklyReport: InvestmentThesisReport | null;
 }) {
   const [rotation, setRotation] = useState<RotationResult | null>(initialRotation);
   const [comparison, setComparison] = useState<ProtocolComparisonResult | null>(initialComparison);
@@ -230,44 +236,49 @@ export function IssueClient({
         )}
       </section>
 
-      {/* Weekly Thesis callout */}
-      {latestThesis && latestThesis.payload.kind === "token" && (
-        <section className="card card-navy" style={{ display: "grid", gap: 14 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
-            <div>
-              <div className="stat-label" style={{ color: "#9eb8ee" }}>
-                Weekly Focus Idea · Locked on Solana
-              </div>
-              <h2 style={{ margin: "6px 0 0", fontSize: "1.45rem", color: "#ffffff" }}>
-                {latestThesis.payload.tokenName} ({latestThesis.payload.symbol.toUpperCase()}) ·{" "}
-                {latestThesis.payload.sector}
-              </h2>
+      {/* This Week's Live Investment Thesis Callout (auto-rotates every Monday 00:00 UTC) */}
+      <section className="card card-navy" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+          <div>
+            <div className="stat-label" style={{ color: "#9eb8ee" }}>
+              This Week&apos;s Focus Idea · {weeklyPick.weekKey} (Refreshes Mondays 00:00 UTC)
             </div>
-            {latestThesis.stamp && (
-              <span className="solana-stamp">
-                <SolanaLogo size={13} />
-                <span>{latestThesis.stamp.cluster === "mainnet-beta" ? "Solana Mainnet" : "Solana Devnet"}</span>
-              </span>
-            )}
+            <h2 style={{ margin: "6px 0 0", fontSize: "1.45rem", color: "#ffffff" }}>
+              {weeklyPick.name} ({weeklyPick.symbol.toUpperCase()})
+              {weeklyReport ? ` · ${weeklyReport.asset.sector}` : ""}
+            </h2>
           </div>
+          <span className="solana-stamp">
+            <SolanaLogo size={13} />
+            <span>
+              {weeklyPick.decision === "retained_high_conviction" ? "High Conviction (4/4)" : "New Weekly Pick"}
+            </span>
+          </span>
+        </div>
 
-          <p style={{ margin: 0, lineHeight: 1.6 }}>
-            <strong>Starting price:</strong> ${latestThesis.payload.entryPriceUsd} · <strong>Goal price:</strong> $
-            {latestThesis.payload.targetPriceUsd} · <strong>Wrong if below:</strong> $
-            {latestThesis.payload.invalidationPriceUsd} ({latestThesis.payload.horizonDays} days)
-          </p>
-          <p style={{ margin: 0, lineHeight: 1.55 }}>{latestThesis.payload.bullCase}</p>
+        {weeklyReport ? (
+          <>
+            <p style={{ margin: 0, lineHeight: 1.6 }} className="tabular">
+              <strong>Live price:</strong> {fmtPrice(weeklyReport.asset.priceUsd)} · <strong>Reference goal:</strong>{" "}
+              {fmtPrice(weeklyReport.evaluation.targetReferencePriceUsd)} · <strong>Wrong if below:</strong>{" "}
+              {fmtPrice(weeklyReport.evaluation.invalidationPriceUsd)} · <strong>Rating:</strong>{" "}
+              {weeklyReport.evaluation.verdict} ({weeklyReport.evaluation.scoreOutOf5.toFixed(1)}/5)
+            </p>
+            <p style={{ margin: 0, lineHeight: 1.55, color: "#c5d3f0" }}>{weeklyReport.evaluation.bullCase}</p>
+          </>
+        ) : (
+          <p style={{ margin: 0, lineHeight: 1.55, color: "#c5d3f0" }}>{weeklyPick.rationale}</p>
+        )}
 
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <Link href="/scorecard" className="btn btn-primary btn-sm">
-              Track on Scorecard →
-            </Link>
-            <Link href={`/verify?id=${encodeURIComponent(latestThesis.id)}`} className="btn btn-sm">
-              Verify &amp; Share
-            </Link>
-          </div>
-        </section>
-      )}
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <Link href="/thesis" className="btn btn-primary btn-sm">
+            Open 6-Slide Thesis Deck →
+          </Link>
+          <Link href="/scorecard" className="btn btn-sm">
+            Track Open Calls on Scorecard
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }

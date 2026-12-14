@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ForecastRecord, SolanaCluster } from "@/lib/forecasts/schema";
+import type { WeeklyPickDecision } from "@/lib/thesis/schedule";
 import { CoinGeckoLogo, InstagramLogo, SolanaLogo, WhatsAppLogo, XLogo } from "./BrandLogos";
 
 type VerifyApiResponse = {
@@ -68,9 +69,11 @@ async function downloadCardAsPng(svgUrl: string, filename: string, width: number
 export function VerifyClient({
   forecasts,
   initialForecastId,
+  weeklyPick,
 }: {
   forecasts: ForecastRecord[];
   initialForecastId?: string;
+  weeklyPick?: WeeklyPickDecision;
 }) {
   const [tab, setTab] = useState<"calls" | "sector" | "thesis">("calls");
   const [mode, setMode] = useState<"logged" | "manual">("logged");
@@ -188,8 +191,8 @@ export function VerifyClient({
 
   const sectorShareText =
     "This week's Solana Sector Rotation from Wissen: see where capital is moving across 80+ liquid Solana tokens. Data by CoinGecko API @coingecko_api @superteam";
-  const thesisShareText = latestTokenCall && latestTokenCall.payload.kind === "token"
-    ? `Wissen Weekly Investment Thesis: ${latestTokenCall.payload.tokenName} ($${latestTokenCall.payload.symbol.toUpperCase()}) scored across 5 fundamentals pillars and locked on Solana Mainnet. Research only, not financial advice. Data by CoinGecko API.`
+  const thesisShareText = weeklyPick
+    ? `Wissen Weekly Investment Thesis (${weeklyPick.weekKey}): ${weeklyPick.name} ($${weeklyPick.symbol.toUpperCase()}) scored across 5 live CoinGecko + DefiLlama pillars. Read all 6 slides: https://wissen-three.vercel.app/thesis (Research only, not financial advice. Data by CoinGecko API.)`
     : "Read this week's Solana Investment Thesis on Wissen. Research only, not financial advice. Data by CoinGecko API.";
 
   return (
@@ -293,8 +296,14 @@ export function VerifyClient({
         <section className="card card-tint" style={{ display: "grid", gap: 16 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
             <div>
-              <div className="stat-label">Weekly 6-Slide Investment Thesis Deck</div>
-              <h2 style={{ margin: "4px 0 0", fontSize: "1.4rem" }}>Download or share all 6 thesis slides</h2>
+              <div className="stat-label">
+                Weekly 6-Slide Investment Thesis Deck{weeklyPick ? ` · ${weeklyPick.weekKey}` : ""}
+              </div>
+              <h2 style={{ margin: "4px 0 0", fontSize: "1.4rem" }}>
+                {weeklyPick
+                  ? `Download or share ${weeklyPick.name} ($${weeklyPick.symbol.toUpperCase()}) slides`
+                  : "Download or share all 6 thesis slides"}
+              </h2>
             </div>
             <Link href="/thesis" className="btn btn-sm btn-primary">
               Open 6-Slide Deck &amp; Download All 6 →

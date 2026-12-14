@@ -4,38 +4,45 @@ import { HeroCarousel } from "@/components/HeroCarousel";
 import { listForecasts, summarizeScorecard } from "@/lib/forecasts/store";
 import { readShortReport } from "@/lib/reports/cache";
 import type { RotationResult } from "@/lib/rotation/build";
+import { buildInvestmentThesis, type InvestmentThesisReport } from "@/lib/thesis/build";
+import { resolveWeeklyFeaturedPick } from "@/lib/thesis/schedule";
 
 export const dynamic = "force-dynamic";
 
+const fmtPriceShort = (n: number) =>
+  n >= 100 ? `$${n.toFixed(2)}` : n >= 1 ? `$${n.toFixed(3)}` : `$${n.toPrecision(4)}`;
+
 export default async function Home() {
-  const [forecasts, rotation] = await Promise.all([
+  const [forecasts, rotation, weeklyPick] = await Promise.all([
     listForecasts(),
     readShortReport<RotationResult>("rotation-latest"),
+    resolveWeeklyFeaturedPick(),
   ]);
+
+  let weeklyReport: InvestmentThesisReport | null = null;
+  if (process.env.COINGECKO_API_KEY?.trim()) {
+    weeklyReport = await buildInvestmentThesis(weeklyPick.coinId).catch(() => null);
+  }
+
   const summary = summarizeScorecard(forecasts);
   const leaderRow = rotation?.report.sectors.find((s) => s.sector === rotation.report.leader) ?? null;
   const featuredCalls = forecasts.slice(0, 2);
-  const mainThesis = forecasts.find((f) => f.payload.kind === "token") ?? null;
 
-  const thesisTitle =
-    mainThesis && mainThesis.payload.kind === "token"
-      ? `${mainThesis.payload.tokenName} (${mainThesis.payload.symbol.toUpperCase()}):`
-      : "Solana Weekly Pick:";
+  const thesisTitle = `${weeklyPick.name} (${weeklyPick.symbol.toUpperCase()}):`;
 
-  const thesisMetrics =
-    mainThesis && mainThesis.payload.kind === "token"
-      ? [
-          { label: "Winning Sector", value: mainThesis.payload.sector },
-          { label: "Starting Price", value: `$${mainThesis.payload.entryPriceUsd}` },
-          { label: "Goal Price", value: `$${mainThesis.payload.targetPriceUsd}` },
-          { label: "Wrong If Below", value: `$${mainThesis.payload.invalidationPriceUsd}` },
-        ]
-      : [
-          { label: "Framework", value: "5 Real Pillars" },
-          { label: "Data", value: "CoinGecko + Llama" },
-          { label: "Proof", value: "Solana Mainnet" },
-          { label: "Cost", value: "100% Free" },
-        ];
+  const thesisMetrics = weeklyReport
+    ? [
+        { label: `Week ${weeklyPick.weekKey}`, value: weeklyReport.asset.sector },
+        { label: "Live Price", value: fmtPriceShort(weeklyReport.asset.priceUsd) },
+        { label: "Reference Goal", value: fmtPriceShort(weeklyReport.evaluation.targetReferencePriceUsd) },
+        { label: "Wrong If Below", value: fmtPriceShort(weeklyReport.evaluation.invalidationPriceUsd) },
+      ]
+    : [
+        { label: "Active Week", value: weeklyPick.weekKey },
+        { label: "Featured Coin", value: `$${weeklyPick.symbol.toUpperCase()}` },
+        { label: "Framework", value: "5 Real Pillars" },
+        { label: "Refreshes", value: "Every Mon UTC" },
+      ];
 
   return (
     <>
@@ -47,7 +54,7 @@ export default async function Home() {
           leaderLabel={
             leaderRow
               ? `${leaderRow.sector} ${leaderRow.deltaPp >= 0 ? "+" : ""}${leaderRow.deltaPp.toFixed(2)}pp`
-              : "RWA Sector Leading"
+              : "6 Solana Sectors"
           }
           totalCalls={summary.total}
           stampedCalls={summary.stamped}

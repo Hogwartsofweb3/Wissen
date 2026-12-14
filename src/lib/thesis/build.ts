@@ -10,6 +10,7 @@ import {
 import { SourceLog, type SourceSummary } from "../coingecko/sources";
 import type { SourceRef } from "../forecasts/schema";
 import { buildSecuritySummary } from "../modules/comparison";
+import { readShortReport, writeShortReport } from "../reports/cache";
 import { nearestPoint } from "../rotation/compute";
 import { poolAgeDays } from "../universe/filters";
 import { num } from "../util";
@@ -87,6 +88,10 @@ function pctReturnFromSeries(series: [number, number][], daysAgo: number): numbe
 export async function buildInvestmentThesis(coinIdRaw: string): Promise<InvestmentThesisReport> {
   const coinId = coinIdRaw.trim().toLowerCase();
   if (!coinId) throw new Error("Please provide a CoinGecko coin ID.");
+
+  const cacheKey = `thesis-report-${coinId}`;
+  const cached = await readShortReport<InvestmentThesisReport>(cacheKey, 30 * 60);
+  if (cached) return cached;
 
   const sources = new SourceLog();
   const catalogMatch = THESIS_CATALOG.find((c) => c.id === coinId);
@@ -232,7 +237,7 @@ export async function buildInvestmentThesis(coinIdRaw: string): Promise<Investme
     }
   }
 
-  return {
+  const result: InvestmentThesisReport = {
     generatedAt: new Date().toISOString(),
     asset: {
       coinId,
@@ -256,4 +261,6 @@ export async function buildInvestmentThesis(coinIdRaw: string): Promise<Investme
     sources: flatSources,
     sourceSummary: summary,
   };
+  await writeShortReport(cacheKey, result);
+  return result;
 }

@@ -1,6 +1,7 @@
 import { SolanaLogo } from "@/components/BrandLogos";
 import { VerifyClient } from "@/components/VerifyClient";
 import { listForecasts } from "@/lib/forecasts/store";
+import { resolveWeeklyFeaturedPick } from "@/lib/thesis/schedule";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,7 @@ export default async function VerifyPage({
   searchParams: Promise<{ id?: string }>;
 }) {
   const params = await searchParams;
-  const forecasts = await listForecasts();
+  const [forecasts, weeklyPick] = await Promise.all([listForecasts(), resolveWeeklyFeaturedPick()]);
 
   return (
     <section className="hero" style={{ paddingTop: 32 }}>
@@ -26,7 +27,7 @@ export default async function VerifyPage({
         and verify its permanent Solana Mainnet stamp. Once verified, share it straight to X, WhatsApp, or Instagram.
       </p>
 
-      <VerifyClient forecasts={forecasts} initialForecastId={params.id} />
+      <VerifyClient forecasts={forecasts} initialForecastId={params.id} weeklyPick={weeklyPick} />
     </section>
   );
 }
